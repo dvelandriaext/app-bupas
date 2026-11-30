@@ -1,6 +1,8 @@
 package co.com.coexito.bupas.domain.model
 
 import androidx.compose.runtime.Immutable
+import co.com.coexito.bupas.domain.common.multiplyMoney
+import co.com.coexito.bupas.domain.common.sumMoney
 
 /**
  * Estados oficiales de una Orden de Recolección BUPAS (HU-005 y HU-006).
@@ -69,7 +71,7 @@ data class ArticuloBupas(
         get() = (cantidadActa ?: 0) * pesoUnitarioKg
 
     val valorCompraTotal: Double
-        get() = (cantidadActa ?: 0) * valorCompraUnitario
+        get() = multiplyMoney(cantidadActa ?: 0, valorCompraUnitario)
 }
 
 @Immutable
@@ -136,8 +138,8 @@ data class OrdenRecoleccion(
 
     val valorCompraTotalEstimado: Double
         get() = if (articulos.any { it.cantidadActa != null }) {
-            articulos.sumOf { it.valorCompraTotal }
+            sumMoney(articulos.map { it.valorCompraTotal })
         } else {
-            articulos.sumOf { it.cantidadInicial * it.valorCompraUnitario }
+            sumMoney(articulos.map { multiplyMoney(it.cantidadInicial, it.valorCompraUnitario) })
         }
 }

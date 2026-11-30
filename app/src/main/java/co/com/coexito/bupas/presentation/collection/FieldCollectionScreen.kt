@@ -16,11 +16,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.com.coexito.bupas.BuildConfig
+import co.com.coexito.bupas.R
 import co.com.coexito.bupas.core.config.AppEnvironment
 import co.com.coexito.bupas.core.designsystem.components.BupasAlertModal
 import co.com.coexito.bupas.core.designsystem.components.BupasConfirmDialog
@@ -60,8 +64,10 @@ fun FieldCollectionScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             BupasTopBar(
-                title = uiState.order?.numeroSolicitud ?: "Recolección en Campo",
-                subtitle = uiState.order?.identificadorOm?.let { "Atención en Campo • $it" },
+                title = uiState.order?.numeroSolicitud ?: stringResource(R.string.collection_title),
+                subtitle = uiState.order?.identificadorOm?.let {
+                    stringResource(R.string.collection_subtitle, it)
+                },
                 environmentLabel = AppEnvironment.fromRaw(BuildConfig.ENVIRONMENT).badgeLabel,
                 onBackClick = onBackClick
             )
@@ -209,8 +215,8 @@ private fun FieldCollectionDialogs(
 ) {
     if (uiState.showFinalizeConfirmDialog) {
         BupasConfirmDialog(
-            title = "Finalizar recolección",
-            message = "¿Está seguro de finalizar la recolección? Una vez finalizada, no podrá modificar la información registrada.",
+            title = stringResource(R.string.dialog_finish_title),
+            message = stringResource(R.string.dialog_finish_message),
             onConfirm = { onEvent(FieldCollectionUiEvent.OnConfirmFinalize) },
             onDismiss = { onEvent(FieldCollectionUiEvent.OnDismissFinalizeConfirm) }
         )
@@ -218,8 +224,8 @@ private fun FieldCollectionDialogs(
 
     if (uiState.showNoRecolectadaConfirmDialog) {
         BupasConfirmDialog(
-            title = "Confirmar No Recolectada",
-            message = "¿Está seguro de registrar la orden como No Recolectada? Una vez guardada, quedará en modo solo lectura.",
+            title = stringResource(R.string.dialog_no_collected_title),
+            message = stringResource(R.string.dialog_no_collected_message),
             onConfirm = { onEvent(FieldCollectionUiEvent.OnConfirmNoRecolectada) },
             onDismiss = { onEvent(FieldCollectionUiEvent.OnDismissNoRecolectadaConfirm) }
         )
@@ -246,11 +252,16 @@ private fun FieldCollectionDialogs(
 
 @Composable
 private fun CollectionLoadingState() {
+    val loadingDescription = stringResource(R.string.loading_generic)
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .semantics { contentDescription = loadingDescription },
         contentAlignment = Alignment.Center
     ) {
-        CircularProgressIndicator()
+        CircularProgressIndicator(modifier = Modifier.semantics {
+            contentDescription = loadingDescription
+        })
     }
 }
 
@@ -276,7 +287,7 @@ private fun CollectionErrorState(
                 textAlign = TextAlign.Center
             )
             BupasPrimaryButton(
-                text = "Reintentar",
+                text = stringResource(R.string.action_retry),
                 onClick = onRetry
             )
         }

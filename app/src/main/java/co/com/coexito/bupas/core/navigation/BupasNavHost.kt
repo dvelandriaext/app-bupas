@@ -1,7 +1,6 @@
 package co.com.coexito.bupas.core.navigation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,6 +29,11 @@ fun BupasNavHost(
 ) {
     val sessionGuardState by sessionViewModel.sessionState.collectAsStateWithLifecycle()
 
+    SessionGuard(
+        sessionState = sessionGuardState,
+        navController = navController
+    )
+
     NavHost(
         navController = navController,
         startDestination = BupasDestination.Login.route,
@@ -39,23 +43,11 @@ fun BupasNavHost(
         popExitTransition = BupasTransitions.popExitTransition
     ) {
         composable(route = BupasDestination.Login.route) {
-            LaunchedEffect(sessionGuardState) {
-                if (sessionGuardState is SessionGuardState.Authenticated) {
-                    navController.navigate(BupasDestination.OrdersInbox.route) {
-                        popUpTo(BupasDestination.Login.route) { inclusive = true }
-                        launchSingleTop = true
-                    }
-                }
-            }
-
             LoginRoute(
                 themeMode = themeMode,
                 onThemeModeSelected = onThemeModeSelected,
                 onLoginSuccess = {
-                    navController.navigate(BupasDestination.OrdersInbox.route) {
-                        popUpTo(BupasDestination.Login.route) { inclusive = true }
-                        launchSingleTop = true
-                    }
+                    navController.navigateClearingStack(BupasDestination.OrdersInbox.route)
                 },
                 onNavigateToRecoverPassword = {
                     navController.navigate(BupasDestination.RecoverPassword.route) {
@@ -74,18 +66,9 @@ fun BupasNavHost(
         }
 
         composable(route = BupasDestination.OrdersInbox.route) {
-            LaunchedEffect(sessionGuardState) {
-                if (sessionGuardState is SessionGuardState.Unauthenticated) {
-                    navController.navigate(BupasDestination.Login.route) {
-                        popUpTo(navController.graph.id) { inclusive = true }
-                        launchSingleTop = true
-                    }
-                }
-            }
-
             val subtitle = when (val current = sessionGuardState) {
                 is SessionGuardState.Authenticated ->
-                    "${current.session.fullName} • ${current.session.cedi} (${current.session.role.displayName})"
+                    "${current.session.fullName} · ${current.session.cedi} (${current.session.role.displayName})"
                 else -> "Rol: Conductor en Campo"
             }
 
@@ -104,12 +87,7 @@ fun BupasNavHost(
                     }
                 },
                 onSafeLogout = {
-                    sessionViewModel.performSafeLogout {
-                        navController.navigate(BupasDestination.Login.route) {
-                            popUpTo(navController.graph.id) { inclusive = true }
-                            launchSingleTop = true
-                        }
-                    }
+                    sessionViewModel.performSafeLogout()
                 }
             )
         }
@@ -120,15 +98,6 @@ fun BupasNavHost(
                 navArgument("numeroSolicitud") { type = NavType.StringType }
             )
         ) {
-            LaunchedEffect(sessionGuardState) {
-                if (sessionGuardState is SessionGuardState.Unauthenticated) {
-                    navController.navigate(BupasDestination.Login.route) {
-                        popUpTo(navController.graph.id) { inclusive = true }
-                        launchSingleTop = true
-                    }
-                }
-            }
-
             OrderDetailRoute(
                 onBackClick = { navController.popBackStack() },
                 onNavigateToFieldCollection = { numeroSolicitud ->
@@ -150,15 +119,6 @@ fun BupasNavHost(
                 navArgument("numeroSolicitud") { type = NavType.StringType }
             )
         ) {
-            LaunchedEffect(sessionGuardState) {
-                if (sessionGuardState is SessionGuardState.Unauthenticated) {
-                    navController.navigate(BupasDestination.Login.route) {
-                        popUpTo(navController.graph.id) { inclusive = true }
-                        launchSingleTop = true
-                    }
-                }
-            }
-
             FieldCollectionRoute(
                 onBackClick = { navController.popBackStack() },
                 onNavigateToActa = { numeroSolicitud ->
@@ -175,15 +135,6 @@ fun BupasNavHost(
                 navArgument("numeroSolicitud") { type = NavType.StringType }
             )
         ) {
-            LaunchedEffect(sessionGuardState) {
-                if (sessionGuardState is SessionGuardState.Unauthenticated) {
-                    navController.navigate(BupasDestination.Login.route) {
-                        popUpTo(navController.graph.id) { inclusive = true }
-                        launchSingleTop = true
-                    }
-                }
-            }
-
             ActaRespelRoute(
                 onBackClick = { navController.popBackStack() }
             )

@@ -25,7 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import co.com.coexito.bupas.R
 import co.com.coexito.bupas.core.designsystem.components.BupasSecondaryButton
 import co.com.coexito.bupas.core.designsystem.components.BupasSectionCard
 import co.com.coexito.bupas.core.designsystem.components.BupasTextButton
@@ -52,11 +54,11 @@ fun CollectionProvenientesSection(
     modifier: Modifier = Modifier
 ) {
     BupasSectionCard(
-        title = "Terceros Provenientes",
+        title = stringResource(R.string.provenientes_title),
         subtitle = if (aplicaProvenientes) {
-            "${provenientes.size} tercero(s) registrado(s)"
+            stringResource(R.string.provenientes_count, provenientes.size)
         } else {
-            "Indique si las baterías provienen de terceros"
+            stringResource(R.string.provenientes_question)
         },
         modifier = modifier
     ) {
@@ -96,7 +98,7 @@ private fun ProvenientesSelectorRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "¿Aplica provenientes?",
+            text = stringResource(R.string.provenientes_applies_short),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
@@ -107,14 +109,24 @@ private fun ProvenientesSelectorRow(
                 onClick = { onAplicaChanged(true) },
                 enabled = !isReadOnly,
                 modifier = Modifier.defaultMinSize(minHeight = BupasTheme.spacing.minTouchTarget),
-                label = { Text(text = "Sí", style = MaterialTheme.typography.labelLarge) }
+                label = {
+                    Text(
+                        text = stringResource(R.string.action_yes),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
             )
             FilterChip(
                 selected = !aplicaProvenientes,
                 onClick = { onAplicaChanged(false) },
                 enabled = !isReadOnly,
                 modifier = Modifier.defaultMinSize(minHeight = BupasTheme.spacing.minTouchTarget),
-                label = { Text(text = "No", style = MaterialTheme.typography.labelLarge) }
+                label = {
+                    Text(
+                        text = stringResource(R.string.action_no),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
             )
         }
     }
@@ -141,7 +153,7 @@ private fun ProvenientesListContent(
     }
     if (!isReadOnly) {
         BupasSecondaryButton(
-            text = "+ Agregar Provenientes",
+            text = stringResource(R.string.action_add_provenientes),
             onClick = onAddClick,
             leadingIcon = Icons.Default.Add
         )
@@ -164,13 +176,22 @@ private fun ProvenienteItemRow(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "${proveniente.razonSocial} (${proveniente.nit})",
+                text = stringResource(
+                    R.string.provenientes_item_title,
+                    proveniente.razonSocial,
+                    proveniente.nit
+                ),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "${proveniente.tipoBateria.label}: ${proveniente.cantidadBaterias} uds • " +
-                    "${proveniente.telefono} • ${proveniente.correoElectronico}",
+                text = stringResource(
+                    R.string.provenientes_item_summary,
+                    proveniente.tipoBateria.label,
+                    proveniente.cantidadBaterias,
+                    proveniente.telefono,
+                    proveniente.correoElectronico
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -186,7 +207,7 @@ private fun ProvenienteItemRow(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Edit,
-                        contentDescription = "Editar proveniente",
+                        contentDescription = stringResource(R.string.cd_edit_proveniente),
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -199,7 +220,7 @@ private fun ProvenienteItemRow(
                 ) {
                     Icon(
                         imageVector = Icons.Default.DeleteOutline,
-                        contentDescription = "Eliminar proveniente",
+                        contentDescription = stringResource(R.string.cd_delete_proveniente),
                         tint = MaterialTheme.colorScheme.error
                     )
                 }
@@ -220,20 +241,28 @@ fun ProvenienteFormDialog(
         containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
-                text = if (isEditing) "Editar tercero proveniente" else "Agregar tercero proveniente",
+                text = if (isEditing) {
+                    stringResource(R.string.provenientes_edit_title)
+                } else {
+                    stringResource(R.string.provenientes_add_title)
+                },
                 style = MaterialTheme.typography.titleLarge
             )
         },
         text = { ProvenienteFormFields(formState = formState, onEvent = onEvent) },
         confirmButton = {
             BupasTextButton(
-                text = if (isEditing) "Guardar" else "Agregar",
+                text = if (isEditing) {
+                    stringResource(R.string.action_save)
+                } else {
+                    stringResource(R.string.action_add)
+                },
                 onClick = { onEvent(FieldCollectionUiEvent.OnConfirmAddProveniente) }
             )
         },
         dismissButton = {
             BupasTextButton(
-                text = "Cancelar",
+                text = stringResource(R.string.action_cancel),
                 onClick = { onEvent(FieldCollectionUiEvent.OnDismissAddProvenienteDialog) }
             )
         }
@@ -255,7 +284,7 @@ private fun ProvenienteFormFields(
         BupasTextField(
             value = formState.nit,
             onValueChange = { onEvent(FieldCollectionUiEvent.OnProvenienteNitChanged(it)) },
-            label = "NIT / Cédula",
+            label = stringResource(R.string.label_nit_cedula),
             isRequired = true,
             isError = !formState.nitError.isNullOrBlank(),
             errorMessage = formState.nitError
@@ -263,13 +292,13 @@ private fun ProvenienteFormFields(
         BupasTextField(
             value = formState.razonSocial,
             onValueChange = { onEvent(FieldCollectionUiEvent.OnProvenienteRazonSocialChanged(it)) },
-            label = "Razón Social / Nombre",
+            label = stringResource(R.string.label_razon_social),
             isRequired = true,
             isError = !formState.razonSocialError.isNullOrBlank(),
             errorMessage = formState.razonSocialError
         )
         Text(
-            text = "Tipo de batería *",
+            text = stringResource(R.string.label_battery_type),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -286,7 +315,7 @@ private fun ProvenienteFormFields(
         BupasTextField(
             value = formState.cantidadBaterias,
             onValueChange = { onEvent(FieldCollectionUiEvent.OnProvenienteCantidadChanged(it)) },
-            label = "Cantidad de baterías",
+            label = stringResource(R.string.label_battery_quantity),
             isRequired = true,
             isError = !formState.cantidadError.isNullOrBlank(),
             errorMessage = formState.cantidadError,
@@ -295,7 +324,7 @@ private fun ProvenienteFormFields(
         BupasTextField(
             value = formState.telefono,
             onValueChange = { onEvent(FieldCollectionUiEvent.OnProvenienteTelefonoChanged(it)) },
-            label = "Teléfono",
+            label = stringResource(R.string.label_phone),
             isRequired = true,
             isError = !formState.telefonoError.isNullOrBlank(),
             errorMessage = formState.telefonoError,
@@ -304,7 +333,7 @@ private fun ProvenienteFormFields(
         BupasTextField(
             value = formState.correoElectronico,
             onValueChange = { onEvent(FieldCollectionUiEvent.OnProvenienteCorreoChanged(it)) },
-            label = "Correo electrónico",
+            label = stringResource(R.string.label_email),
             isRequired = true,
             isError = !formState.correoError.isNullOrBlank(),
             errorMessage = formState.correoError,

@@ -15,9 +15,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import co.com.coexito.bupas.R
 import co.com.coexito.bupas.core.designsystem.components.BupasPrimaryButton
 import co.com.coexito.bupas.core.designsystem.components.BupasSecondaryButton
 import co.com.coexito.bupas.core.designsystem.components.BupasSectionCard
@@ -46,34 +48,60 @@ fun ActaTraceabilitySection(
     modifier: Modifier = Modifier
 ) {
     BupasSectionCard(
-        title = "Trazabilidad y Envío del Acta",
-        subtitle = "Solicitud ${acta.numeroSolicitud} • OM ${acta.identificadorOm} • ${acta.cedi}",
+        title = stringResource(R.string.acta_traceability_title),
+        subtitle = stringResource(
+            R.string.acta_traceability_subtitle,
+            acta.numeroSolicitud,
+            acta.identificadorOm,
+            acta.cedi
+        ),
         modifier = modifier
     ) {
         ActaStatusBadgesRow(
             estadoGeneracion = acta.estadoGeneracion,
             estadoEnvio = acta.notificacionCorreo.estadoEnvio
         )
-        ActaKeyValueLine(label = "Nro. de Acta (${acta.canal.label})", value = acta.numeroActa)
-        ActaKeyValueLine(label = "Archivo Oficial PDF", value = acta.nombreArchivoPdf)
         ActaKeyValueLine(
-            label = "Cliente",
-            value = "${acta.datosGenerador.razonSocial} (${acta.datosGenerador.nit})"
+            label = stringResource(R.string.label_acta_number_channel, acta.canal.label),
+            value = acta.numeroActa
         )
-        ActaKeyValueLine(label = "Asunto de Correo", value = acta.notificacionCorreo.asunto)
         ActaKeyValueLine(
-            label = "Correos Destino",
+            label = stringResource(R.string.label_pdf_file),
+            value = acta.nombreArchivoPdf
+        )
+        ActaKeyValueLine(
+            label = stringResource(R.string.label_client),
+            value = stringResource(
+                R.string.provenientes_item_title,
+                acta.datosGenerador.razonSocial,
+                acta.datosGenerador.nit
+            )
+        )
+        ActaKeyValueLine(
+            label = stringResource(R.string.label_email_subject),
+            value = acta.notificacionCorreo.asunto
+        )
+        ActaKeyValueLine(
+            label = stringResource(R.string.label_dest_emails),
             value = acta.notificacionCorreo.correosDestino.joinToString(", ")
         )
-        ActaKeyValueLine(label = "Fecha/Hora Generación", value = acta.fechaHoraGeneracion)
         ActaKeyValueLine(
-            label = "Fecha/Hora Envío",
-            value = acta.notificacionCorreo.fechaHoraEnvio ?: "Pendiente / Con novedad de envío"
+            label = stringResource(R.string.label_generation_datetime),
+            value = acta.fechaHoraGeneracion
         )
         ActaKeyValueLine(
-            label = "Conductor y Vehículo OTM",
-            value = "${acta.datosTransporteOtm.conductorResponsable} " +
-                "(CC ${acta.datosTransporteOtm.cedulaCiudadania}) • Placa ${acta.datosTransporteOtm.placaVehiculo}"
+            label = stringResource(R.string.label_send_datetime),
+            value = acta.notificacionCorreo.fechaHoraEnvio
+                ?: stringResource(R.string.value_send_pending)
+        )
+        ActaKeyValueLine(
+            label = stringResource(R.string.label_driver_vehicle),
+            value = stringResource(
+                R.string.value_driver_vehicle,
+                acta.datosTransporteOtm.conductorResponsable,
+                acta.datosTransporteOtm.cedulaCiudadania,
+                acta.datosTransporteOtm.placaVehiculo
+            )
         )
         ActaErrorAndRetryBanner(acta = acta)
         ActaTraceabilityActions(
@@ -98,12 +126,12 @@ private fun ActaStatusBadgesRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         ActaSemanticChip(
-            label = "Acta: ${estadoGeneracion.displayName}",
+            label = stringResource(R.string.label_acta_state, estadoGeneracion.displayName),
             isSuccess = estadoGeneracion == EstadoGeneracionActa.GENERADA,
             modifier = Modifier.weight(1f)
         )
         ActaSemanticChip(
-            label = "Envío: ${estadoEnvio.displayName}",
+            label = stringResource(R.string.label_send_state, estadoEnvio.displayName),
             isSuccess = estadoEnvio == EstadoEnvioActa.ENVIADA,
             modifier = Modifier.weight(1f)
         )
@@ -145,7 +173,8 @@ private fun ActaErrorAndRetryBanner(acta: ActaRespel) {
     val errorText = acta.detalleErrorGeneracion ?: acta.notificacionCorreo.detalleErrorEnvio
     if (errorText.isNullOrBlank()) return
 
-    val horas = acta.notificacionCorreo.planReintento.horasProgramadas.joinToString("h, ") + "h"
+    val horas = acta.notificacionCorreo.planReintento.horasProgramadas
+        .joinToString(", ") { "${it}h" }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.errorContainer,
@@ -163,8 +192,11 @@ private fun ActaErrorAndRetryBanner(acta: ActaRespel) {
                 color = MaterialTheme.colorScheme.onErrorContainer
             )
             Text(
-                text = "Plan de reintentos automáticos: hasta " +
-                    "${acta.notificacionCorreo.planReintento.maxReintentos} intentos ($horas).",
+                text = stringResource(
+                    R.string.acta_retry_plan,
+                    acta.notificacionCorreo.planReintento.maxReintentos,
+                    horas
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onErrorContainer
             )
@@ -186,19 +218,19 @@ private fun ActaTraceabilityActions(
         verticalArrangement = Arrangement.spacedBy(BupasTheme.spacing.xs)
     ) {
         BupasPrimaryButton(
-            text = "Ver Acta (${acta.nombreArchivoPdf})",
+            text = stringResource(R.string.action_view_acta_file, acta.nombreArchivoPdf),
             onClick = onViewPdfClick,
             enabled = acta.canViewPdf
         )
         if (acta.canViewPdf) {
             BupasSecondaryButton(
-                text = "Descargar PDF (${acta.nombreArchivoPdf})",
+                text = stringResource(R.string.action_download_pdf, acta.nombreArchivoPdf),
                 onClick = onDownloadPdfClick
             )
         }
         if (requiresContingencyRetry) {
             BupasSecondaryButton(
-                text = "Reintentar contingencia de Acta / Correo",
+                text = stringResource(R.string.action_retry_contingency),
                 onClick = onRetryContingencyClick,
                 enabled = !isRetryingContingency
             )
@@ -215,8 +247,12 @@ fun ActaOfficialPdfDocumentCard(
     modifier: Modifier = Modifier
 ) {
     BupasSectionCard(
-        title = "Documento Oficial: ${acta.nombreArchivoPdf}",
-        subtitle = "Fecha de expedición: ${acta.fechaGeneracionDdMmYyyy} • Consecutivo ${acta.numeroActa}",
+        title = stringResource(R.string.official_doc_title, acta.nombreArchivoPdf),
+        subtitle = stringResource(
+            R.string.official_doc_subtitle,
+            acta.fechaGeneracionDdMmYyyy,
+            acta.numeroActa
+        ),
         modifier = modifier
     ) {
         ActaHeaderBannerSection(acta = acta)
@@ -259,7 +295,12 @@ private fun ActaHeaderBannerSection(acta: ActaRespel) {
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Fecha: ${acta.fechaGeneracionDdMmYyyy} • Canal: ${acta.canal.label} (${acta.numeroActa})",
+                text = stringResource(
+                    R.string.doc_datetime_channel,
+                    acta.fechaGeneracionDdMmYyyy,
+                    acta.canal.label,
+                    acta.numeroActa
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
@@ -273,18 +314,28 @@ private fun ActaGeneratorDataSection(generador: DatosGeneradorActa) {
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(BupasTheme.spacing.xs)
     ) {
-        ActaSubsectionHeading("1. Datos del Generador del Residuo")
-        ActaKeyValueLine(label = "Razón Social / NIT", value = "${generador.razonSocial} • NIT ${generador.nit}")
+        ActaSubsectionHeading(stringResource(R.string.heading_generator_data))
         ActaKeyValueLine(
-            label = "Departamento / Municipio",
-            value = "${generador.departamento} / ${generador.municipio}"
+            label = stringResource(R.string.label_razon_nit),
+            value = stringResource(R.string.value_razon_nit, generador.razonSocial, generador.nit)
         )
-        ActaKeyValueLine(label = "Dirección", value = generador.direccion)
         ActaKeyValueLine(
-            label = "Teléfono / Correo",
-            value = "${generador.telefono} • ${generador.correoElectronico}"
+            label = stringResource(R.string.label_dept_city),
+            value = stringResource(R.string.value_dept_city, generador.departamento, generador.municipio)
         )
-        ActaKeyValueLine(label = "Entregado Por / Responsable", value = generador.entregadoPorResumen)
+        ActaKeyValueLine(label = stringResource(R.string.label_address), value = generador.direccion)
+        ActaKeyValueLine(
+            label = stringResource(R.string.label_phone_email),
+            value = stringResource(
+                R.string.value_phone_email,
+                generador.telefono,
+                generador.correoElectronico
+            )
+        )
+        ActaKeyValueLine(
+            label = stringResource(R.string.label_delivered_by),
+            value = generador.entregadoPorResumen
+        )
     }
 }
 
@@ -315,7 +366,7 @@ private fun ActaWasteItemsGridSection(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(BupasTheme.spacing.xs)
     ) {
-        ActaSubsectionHeading("2. Detalle de Residuos Recolectados (Cantidad > 0)")
+        ActaSubsectionHeading(stringResource(R.string.heading_waste_detail))
         items.forEach { item ->
             ActaWasteItemRow(item = item)
         }
@@ -325,13 +376,17 @@ private fun ActaWasteItemsGridSection(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "TOTALES ACTA",
+                text = stringResource(R.string.label_totals_acta),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "$totalCantidad uds • ${String.format(Locale.US, "%.1f", totalPesoKg)} kg",
+                text = stringResource(
+                    R.string.value_units_weight,
+                    totalCantidad,
+                    String.format(Locale.US, "%.1f", totalPesoKg)
+                ),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -357,13 +412,17 @@ private fun ActaWasteItemRow(item: ItemResiduoActa) {
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "Ref: ${item.referencia}",
+                text = stringResource(R.string.label_ref, item.referencia),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Text(
-            text = "${item.cantidad} uds • ${String.format(Locale.US, "%.1f", item.pesoTotalKg)} kg",
+            text = stringResource(
+                R.string.value_units_weight,
+                item.cantidad,
+                String.format(Locale.US, "%.1f", item.pesoTotalKg)
+            ),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
@@ -380,19 +439,28 @@ private fun ActaProvenientesDocumentSection(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(BupasTheme.spacing.xs)
     ) {
-        ActaSubsectionHeading("3. Información de Terceros Provenientes")
+        ActaSubsectionHeading(stringResource(R.string.heading_third_parties))
         if (!aplicaProvenientes || provenientes.isEmpty()) {
             Text(
-                text = "No aplica desglose de terceros provenientes para esta recolección.",
+                text = stringResource(R.string.no_third_parties),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
             provenientes.forEach { prov ->
                 ActaKeyValueLine(
-                    label = "${prov.razonSocial} (NIT: ${prov.nit})",
-                    value = "Tipo: ${prov.tipoBateria} • Cant: ${prov.cantidad} uds • " +
-                        "Tel: ${prov.telefono} • Correo: ${prov.correoElectronico}"
+                    label = stringResource(
+                        R.string.provenientes_item_title,
+                        prov.razonSocial,
+                        prov.nit
+                    ),
+                    value = stringResource(
+                        R.string.third_party_line,
+                        prov.tipoBateria,
+                        prov.cantidad,
+                        prov.telefono,
+                        prov.correoElectronico
+                    )
                 )
             }
         }
@@ -408,13 +476,13 @@ private fun ActaObservationsAndClassificationSection(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(BupasTheme.spacing.xs)
     ) {
-        ActaSubsectionHeading("4. Observaciones y Clasificación Respel")
+        ActaSubsectionHeading(stringResource(R.string.heading_observations))
         ActaKeyValueLine(
-            label = "Observaciones de la Recolección",
-            value = observaciones.ifBlank { "Sin observaciones adicionales." }
+            label = stringResource(R.string.label_collection_observations),
+            value = observaciones.ifBlank { stringResource(R.string.no_observations) }
         )
         ActaKeyValueLine(
-            label = "Clasificación Normativa Respel",
+            label = stringResource(R.string.label_respel_classification),
             value = clasificacionRespel
         )
     }
@@ -426,16 +494,25 @@ private fun ActaOtmTransportSection(transporte: DatosTransporteOtmActa) {
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(BupasTheme.spacing.xs)
     ) {
-        ActaSubsectionHeading("5. Datos de Transporte OTM y Firma Digital")
-        ActaKeyValueLine(label = "Conductor Responsable", value = transporte.conductorResponsable)
-        ActaKeyValueLine(label = "Cédula de Ciudadanía", value = transporte.cedulaCiudadania)
-        ActaKeyValueLine(label = "Placa del Vehículo", value = transporte.placaVehiculo)
+        ActaSubsectionHeading(stringResource(R.string.heading_transport_signature))
+        ActaKeyValueLine(
+            label = stringResource(R.string.label_driver_responsible),
+            value = transporte.conductorResponsable
+        )
+        ActaKeyValueLine(
+            label = stringResource(R.string.label_citizenship_id),
+            value = transporte.cedulaCiudadania
+        )
+        ActaKeyValueLine(
+            label = stringResource(R.string.label_vehicle_plate),
+            value = transporte.placaVehiculo
+        )
         Spacer(modifier = Modifier.height(BupasTheme.spacing.xxs))
         SignaturePadWidget(
             firmaDigitalBase64 = transporte.firmaDigitalBase64,
             onSignatureCaptured = {},
             onSignatureCleared = {},
-            label = "Firma digital registrada en acta",
+            label = stringResource(R.string.label_signature_registered),
             isRequired = false,
             readOnly = true
         )

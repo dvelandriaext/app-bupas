@@ -1,6 +1,7 @@
 package co.com.coexito.bupas.domain.usecase
 
 import androidx.compose.runtime.Immutable
+import co.com.coexito.bupas.domain.common.sumMoney
 import co.com.coexito.bupas.domain.model.ArticuloBupas
 import javax.inject.Inject
 
@@ -21,7 +22,7 @@ class CalculateCollectionTotalsUseCase @Inject constructor() {
     operator fun invoke(articulos: List<ArticuloBupas>): CollectionTotalsSummary {
         val totalUnidades = articulos.sumOf { it.cantidadActa ?: 0 }
         val totalPesoKg = articulos.sumOf { it.pesoTotalKg }
-        val totalValorCompra = articulos.sumOf { it.valorCompraTotal }
+        val totalValorCompra = sumMoney(articulos.map { it.valorCompraTotal })
         val hasMissingCantidadActa = articulos.any { it.cantidadActa == null }
 
         return CollectionTotalsSummary(

@@ -15,11 +15,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.com.coexito.bupas.BuildConfig
+import co.com.coexito.bupas.R
 import co.com.coexito.bupas.core.config.AppEnvironment
 import co.com.coexito.bupas.core.designsystem.components.BupasAlertModal
 import co.com.coexito.bupas.core.designsystem.components.BupasPrimaryButton
@@ -59,8 +63,16 @@ fun ActaRespelScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             BupasTopBar(
-                title = uiState.acta?.let { "Acta Respel ${it.numeroActa}" } ?: "Acta Respel",
-                subtitle = uiState.acta?.let { "${it.nombreArchivoPdf} • Solicitud ${it.numeroSolicitud}" },
+                title = uiState.acta?.let {
+                    stringResource(R.string.acta_title, it.numeroActa)
+                } ?: stringResource(R.string.acta_title_fallback),
+                subtitle = uiState.acta?.let {
+                    stringResource(
+                        R.string.acta_subtitle,
+                        it.nombreArchivoPdf,
+                        it.numeroSolicitud
+                    )
+                },
                 environmentLabel = AppEnvironment.fromRaw(BuildConfig.ENVIRONMENT).badgeLabel,
                 onBackClick = onBackClick
             )
@@ -145,8 +157,8 @@ private fun ActaDemoContingencyControls(
     onSimulateEmailError: () -> Unit
 ) {
     BupasSectionCard(
-        title = "Simulador de Contingencia (Demo HU-007)",
-        subtitle = "Pruebe los escenarios de fallo de generación PDF (CA 3) y fallo de envío por correo con reintentos 2h/4h/6h (CA 2)"
+        title = stringResource(R.string.acta_contingency_title),
+        subtitle = stringResource(R.string.acta_contingency_subtitle)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -154,12 +166,12 @@ private fun ActaDemoContingencyControls(
             verticalAlignment = Alignment.CenterVertically
         ) {
             BupasTextButton(
-                text = "Simular Error Generación (CA 3)",
+                text = stringResource(R.string.action_simulate_generation_error),
                 onClick = onSimulateGenerationError,
                 modifier = Modifier.weight(1f)
             )
             BupasTextButton(
-                text = "Simular Error Envío (CA 2)",
+                text = stringResource(R.string.action_simulate_send_error),
                 onClick = onSimulateEmailError,
                 modifier = Modifier.weight(1f)
             )
@@ -169,11 +181,16 @@ private fun ActaDemoContingencyControls(
 
 @Composable
 private fun ActaLoadingState() {
+    val loadingDescription = stringResource(R.string.loading_generic)
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .semantics { contentDescription = loadingDescription },
         contentAlignment = Alignment.Center
     ) {
-        CircularProgressIndicator()
+        CircularProgressIndicator(modifier = Modifier.semantics {
+            contentDescription = loadingDescription
+        })
     }
 }
 
@@ -199,7 +216,7 @@ private fun ActaErrorState(
                 textAlign = TextAlign.Center
             )
             BupasPrimaryButton(
-                text = "Reintentar",
+                text = stringResource(R.string.action_retry),
                 onClick = onRetry
             )
         }

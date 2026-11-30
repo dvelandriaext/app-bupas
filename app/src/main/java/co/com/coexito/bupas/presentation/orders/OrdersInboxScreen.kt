@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -41,6 +42,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.com.coexito.bupas.BuildConfig
+import co.com.coexito.bupas.R
 import co.com.coexito.bupas.core.config.AppEnvironment
 import co.com.coexito.bupas.core.designsystem.components.BupasAlertModal
 import co.com.coexito.bupas.core.designsystem.components.BupasOrderCard
@@ -117,7 +119,7 @@ fun OrdersInboxScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             BupasTopBar(
-                title = "Órdenes Asignadas BUPAS",
+                title = stringResource(R.string.orders_title),
                 subtitle = driverSubtitle,
                 environmentLabel = AppEnvironment.fromRaw(BuildConfig.ENVIRONMENT).badgeLabel,
                 onThemeSettingsClick = onThemeSettingsClick,
@@ -209,17 +211,17 @@ private fun OrdersConnectivityAndSyncBanner(
                     Column {
                         Text(
                             text = if (isOfflineMode) {
-                                "Modo Sin Conexión (Demo Offline)"
+                                stringResource(R.string.orders_offline_demo)
                             } else {
-                                "Conectado al Servidor (Online)"
+                                stringResource(R.string.orders_online)
                             },
                             style = MaterialTheme.typography.labelLarge
                         )
                         Text(
                             text = if (pendingSyncCount > 0) {
-                                "$pendingSyncCount orden(es) en cola local (PENDING_SYNC)"
+                                stringResource(R.string.orders_pending_sync_count, pendingSyncCount)
                             } else {
-                                "Catálogo y listas de precios sincronizados en Room"
+                                stringResource(R.string.orders_catalog_synced)
                             },
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -249,11 +251,11 @@ private fun OrdersConnectivityAndSyncBanner(
                         )
                         Text(
                             text = if (isSyncingPending) {
-                                "Sincronizando..."
+                                stringResource(R.string.orders_syncing)
                             } else if (isOfflineMode) {
-                                "Active red para sincronizar ($pendingSyncCount)"
+                                stringResource(R.string.orders_enable_sync, pendingSyncCount)
                             } else {
-                                "Sincronizar ahora ($pendingSyncCount)"
+                                stringResource(R.string.orders_sync_now, pendingSyncCount)
                             }
                         )
                     }
@@ -287,13 +289,13 @@ private fun OrdersFilterSummaryHeader(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "$visibleCount de $totalCount órdenes",
+                    text = stringResource(R.string.orders_count, visibleCount, totalCount),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 if (hasActiveFilters) {
                     Text(
-                        text = "Filtros aplicados",
+                        text = stringResource(R.string.orders_filters_applied),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -305,7 +307,7 @@ private fun OrdersFilterSummaryHeader(
             ) {
                 if (hasActiveFilters) {
                     BupasTextButton(
-                        text = "Limpiar",
+                        text = stringResource(R.string.action_clear),
                         onClick = onClearFilters
                     )
                 }
@@ -315,7 +317,7 @@ private fun OrdersFilterSummaryHeader(
                         contentDescription = null,
                         modifier = Modifier.padding(end = BupasTheme.spacing.xs)
                     )
-                    Text(text = "Filtrar")
+                    Text(text = stringResource(R.string.action_filter))
                 }
             }
         }
@@ -385,7 +387,7 @@ private fun OrdersLoadingState() {
         ) {
             CircularProgressIndicator()
             Text(
-                text = "Consultando órdenes asignadas...",
+                text = stringResource(R.string.orders_loading),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -415,7 +417,7 @@ private fun OrdersErrorState(
                 textAlign = TextAlign.Center
             )
             BupasPrimaryButton(
-                text = "Reintentar",
+                text = stringResource(R.string.action_retry),
                 onClick = onRetry
             )
         }
@@ -444,9 +446,9 @@ private fun OrdersEmptyState(
             )
             Text(
                 text = if (hasActiveFilters) {
-                    "No se encontraron órdenes con los filtros seleccionados."
+                    stringResource(R.string.orders_empty_with_filters)
                 } else {
-                    "No tienes órdenes de recolección asignadas."
+                    stringResource(R.string.orders_empty)
                 },
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -455,7 +457,7 @@ private fun OrdersEmptyState(
             if (hasActiveFilters) {
                 Spacer(modifier = Modifier.height(BupasTheme.spacing.xs))
                 BupasPrimaryButton(
-                    text = "Limpiar filtros",
+                    text = stringResource(R.string.action_clear_filters),
                     onClick = onClearFilters
                 )
             }
@@ -486,18 +488,22 @@ private fun OrdersInboxOverlays(
 
     uiState.selectedActaPreview?.let { order ->
         BupasAlertModal(
-            title = "Acta Respel ${order.numeroActaGenerada.orEmpty()}",
-            message = "Cliente: ${order.razonSocialCliente} (${order.nitCliente})\n" +
-                "Solicitud: ${order.numeroSolicitud} • OM: ${order.identificadorOm}\n" +
-                "Unidades recolectadas: ${order.totalUnidadesActa}\n\n" +
-                "La descarga y visualización PDF completa estará disponible en HU-007.",
+            title = stringResource(R.string.orders_acta_dialog_title, order.numeroActaGenerada.orEmpty()),
+            message = stringResource(
+                R.string.orders_acta_dialog_message,
+                order.razonSocialCliente,
+                order.nitCliente,
+                order.numeroSolicitud,
+                order.identificadorOm,
+                order.totalUnidadesActa
+            ),
             onDismiss = { onEvent(OrdersInboxUiEvent.OnDismissActaPreview) }
         )
     }
 
     uiState.syncFeedbackMessage?.let { syncMessage ->
         BupasAlertModal(
-            title = "Sincronización BUPAS",
+            title = stringResource(R.string.orders_sync_dialog_title),
             message = syncMessage,
             onDismiss = { onEvent(OrdersInboxUiEvent.OnDismissSyncFeedback) }
         )

@@ -21,6 +21,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import co.com.coexito.bupas.R
 import co.com.coexito.bupas.core.designsystem.components.BupasSectionCard
 import co.com.coexito.bupas.core.designsystem.components.BupasStatusBadge
 import co.com.coexito.bupas.core.designsystem.components.BupasTextField
@@ -37,8 +39,8 @@ fun CollectionGeneralOrderSection(
     modifier: Modifier = Modifier
 ) {
     BupasSectionCard(
-        title = "Datos generales de la orden",
-        subtitle = "Fecha programada: ${order.fechaRecoleccion}",
+        title = stringResource(R.string.collection_header_general),
+        subtitle = stringResource(R.string.collection_header_scheduled, order.fechaRecoleccion),
         modifier = modifier
     ) {
         Row(
@@ -47,27 +49,27 @@ fun CollectionGeneralOrderSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Estado registrado",
+                text = stringResource(R.string.collection_status_registered),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             BupasStatusBadge(status = order.estado)
         }
         ReadOnlyKeyValueGrid(
-            leftLabel = "CEDI",
+            leftLabel = stringResource(R.string.label_cedi),
             leftValue = order.cedi,
-            rightLabel = "Nro. Solicitud",
+            rightLabel = stringResource(R.string.label_request_number),
             rightValue = order.numeroSolicitud
         )
         ReadOnlyKeyValueGrid(
-            leftLabel = "Identificador OM",
+            leftLabel = stringResource(R.string.label_om_id),
             leftValue = order.identificadorOm,
-            rightLabel = "Vendedor",
+            rightLabel = stringResource(R.string.label_seller),
             rightValue = order.vendedor
         )
         order.numeroActaGenerada?.let { acta ->
             ReadOnlyFieldBlock(
-                label = "Acta Respel generada",
+                label = stringResource(R.string.label_acta_generated),
                 value = acta,
                 highlightPrimary = true
             )
@@ -87,22 +89,30 @@ fun CollectionClientInfoSection(
     modifier: Modifier = Modifier
 ) {
     BupasSectionCard(
-        title = "Información del cliente",
-        subtitle = "NIT: ${order.nitCliente}",
+        title = stringResource(R.string.collection_client_title),
+        subtitle = stringResource(R.string.collection_client_subtitle, order.nitCliente),
         modifier = modifier
     ) {
-        ReadOnlyFieldBlock(label = "Cliente", value = order.razonSocialCliente)
-        ReadOnlyFieldBlock(label = "Dirección de recogida", value = order.direccionRecogida)
+        ReadOnlyFieldBlock(label = stringResource(R.string.label_client), value = order.razonSocialCliente)
+        ReadOnlyFieldBlock(
+            label = stringResource(R.string.label_pickup_address),
+            value = order.direccionRecogida
+        )
         ReadOnlyKeyValueGrid(
-            leftLabel = "Departamento",
+            leftLabel = stringResource(R.string.label_department),
             leftValue = order.departamento,
-            rightLabel = "Ciudad",
+            rightLabel = stringResource(R.string.label_city),
             rightValue = order.ciudad
         )
-        ReadOnlyFieldBlock(label = "Tipo de Devolución", value = order.tipoDevolucion)
         ReadOnlyFieldBlock(
-            label = "Observaciones",
-            value = order.observacionesIniciales.ifBlank { "Sin observaciones iniciales" }
+            label = stringResource(R.string.label_return_type),
+            value = order.tipoDevolucion
+        )
+        ReadOnlyFieldBlock(
+            label = stringResource(R.string.label_observations),
+            value = order.observacionesIniciales.ifBlank {
+                stringResource(R.string.no_initial_observations)
+            }
         )
     }
 }
@@ -126,8 +136,12 @@ fun CollectionStatusSection(
     modifier: Modifier = Modifier
 ) {
     BupasSectionCard(
-        title = "Estado Orden",
-        subtitle = if (isReadOnly) "Estado definitivo bloqueado" else "Seleccione el estado de atención en campo",
+        title = stringResource(R.string.collection_status_title),
+        subtitle = if (isReadOnly) {
+            stringResource(R.string.collection_status_locked)
+        } else {
+            stringResource(R.string.collection_status_editable)
+        },
         modifier = modifier
     ) {
         FlowRow(
@@ -151,7 +165,7 @@ fun CollectionStatusSection(
         }
         if (selectedStatus == OrdenStatus.ORDEN_ASIGNADA && !isReadOnly) {
             Text(
-                text = "Seleccione En Atención o Recolección Parcial para habilitar el registro en campo, o No Recolectada para reportar novedad.",
+                text = stringResource(R.string.collection_status_help),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -167,8 +181,8 @@ fun CollectionStatusSection(
             BupasTextField(
                 value = detalleNovedad,
                 onValueChange = onDetalleNovedadChanged,
-                label = "Detalle Novedad",
-                placeholder = "Describa el motivo por el cual no se realizó la recolección",
+                label = stringResource(R.string.label_incident_detail),
+                placeholder = stringResource(R.string.placeholder_incident_detail),
                 isRequired = true,
                 isError = !detalleNovedadError.isNullOrBlank(),
                 errorMessage = detalleNovedadError,
@@ -190,10 +204,13 @@ private fun AttentionTimestampsBlock(
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Column(verticalArrangement = Arrangement.spacedBy(BupasTheme.spacing.xs)) {
         if (!fechaHoraInicio.isNullOrBlank()) {
-            TimestampRow(label = "Inicio de atención:", value = fechaHoraInicio)
+            TimestampRow(label = stringResource(R.string.label_attention_start), value = fechaHoraInicio)
         }
         if (!fechaHoraFinalizacion.isNullOrBlank()) {
-            TimestampRow(label = "Finalización de atención:", value = fechaHoraFinalizacion)
+            TimestampRow(
+                label = stringResource(R.string.label_attention_end),
+                value = fechaHoraFinalizacion
+            )
         }
     }
 }
@@ -210,7 +227,7 @@ private fun TimestampRow(label: String, value: String) {
             tint = MaterialTheme.colorScheme.primary
         )
         Text(
-            text = "$label $value",
+            text = stringResource(R.string.timestamp_row, label, value),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -235,7 +252,7 @@ private fun OfflineDraftBanner() {
                 tint = BupasTheme.extendedColors.enAtencion.contentColor
             )
             Text(
-                text = "Avance resguardado localmente sin conexión (pendiente de sincronizar).",
+                text = stringResource(R.string.collection_offline_saved),
                 style = MaterialTheme.typography.bodySmall,
                 color = BupasTheme.extendedColors.enAtencion.contentColor
             )
@@ -261,10 +278,12 @@ private fun ReadOnlyOrderBanner(order: OrdenRecoleccion) {
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = buildString {
-                    append("Orden bloqueada en modo solo lectura (${order.estado.displayName}).")
-                    order.numeroActaGenerada?.let { append(" Acta: $it.") }
-                },
+                text = stringResource(R.string.collection_read_only_footer, order.estado.displayName) +
+                    (
+                        order.numeroActaGenerada?.let {
+                            stringResource(R.string.collection_read_only_footer_acta, it)
+                        } ?: ""
+                    ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
