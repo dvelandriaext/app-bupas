@@ -68,7 +68,7 @@ abstract class OrderModule {
                 BupasDatabase::class.java,
                 BupasDatabase.DATABASE_NAME
             )
-                .fallbackToDestructiveMigration()
+                .addMigrations(*BupasDatabase.MIGRATIONS)
                 .build()
         }
 

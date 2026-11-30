@@ -1,8 +1,10 @@
 package co.com.coexito.bupas.core.di
 
+import android.os.Build
 import co.com.coexito.bupas.BuildConfig
 import co.com.coexito.bupas.core.config.AppEnvironment
 import co.com.coexito.bupas.core.config.EnvironmentConfig
+import co.com.coexito.bupas.core.network.AuthHeaderInterceptor
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -23,9 +25,13 @@ object NetworkModule {
     @Singleton
     fun provideEnvironmentConfig(): EnvironmentConfig {
         val env = AppEnvironment.fromRaw(BuildConfig.ENVIRONMENT)
+        val normalizedUrl = EnvironmentConfig.normalizeApiBaseUrl(
+            rawUrl = BuildConfig.API_BASE_URL,
+            isEmulator = isAndroidEmulator()
+        )
         return EnvironmentConfig(
             environment = env,
-            apiBaseUrl = BuildConfig.API_BASE_URL,
+            apiBaseUrl = normalizedUrl,
             useFakeData = BuildConfig.USE_FAKE_DATA,
             isHttpLoggingEnabled = !env.isProduction
         )
@@ -42,9 +48,12 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideOkHttpClient(
-        environmentConfig: EnvironmentConfig
+        environmentConfig: EnvironmentConfig,
+        authHeaderInterceptor: AuthHeaderInterceptor
     ): OkHttpClient {
         val loggingInterceptor = HttpLoggingInterceptor().apply {
+            redactHeader("Authorization")
+            redactHeader("SSO-Access-Token")
             level = if (environmentConfig.isHttpLoggingEnabled) {
                 HttpLoggingInterceptor.Level.BODY
             } else {
@@ -52,6 +61,7 @@ object NetworkModule {
             }
         }
         return OkHttpClient.Builder()
+            .addInterceptor(authHeaderInterceptor)
             .addInterceptor(loggingInterceptor)
             .build()
     }
@@ -64,10 +74,27 @@ object NetworkModule {
         json: Json
     ): Retrofit {
         val contentType = "application/json".toMediaType()
+        val safeBaseUrl = EnvironmentConfig.normalizeApiBaseUrl(
+            rawUrl = environmentConfig.apiBaseUrl,
+            isEmulator = isAndroidEmulator()
+        )
         return Retrofit.Builder()
-            .baseUrl(environmentConfig.apiBaseUrl)
+            .baseUrl(safeBaseUrl)
             .client(okHttpClient)
             .addConverterFactory(json.asConverterFactory(contentType))
             .build()
+    }
+
+    private fun isAndroidEmulator(): Boolean {
+        return Build.FINGERPRINT.startsWith("generic") ||
+            Build.FINGERPRINT.startsWith("unknown") ||
+            Build.MODEL.contains("google_sdk") ||
+            Build.MODEL.contains("Emulator") ||
+            Build.MODEL.contains("Android SDK built for") ||
+            Build.MODEL.contains("sdk_gphone") ||
+            Build.HARDWARE.contains("goldfish") ||
+            Build.HARDWARE.contains("ranchu") ||
+            Build.PRODUCT.contains("sdk_gphone") ||
+            Build.PRODUCT.contains("emulator")
     }
 }

@@ -8,6 +8,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 
 @Entity(tableName = "cached_orders")
 data class CachedOrderEntity(
@@ -72,12 +73,18 @@ interface FieldCollectionDraftDao {
         CachedClientPriceListEntity::class
     ],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class BupasDatabase : RoomDatabase() {
     abstract fun fieldCollectionDraftDao(): FieldCollectionDraftDao
 
     companion object {
         const val DATABASE_NAME = "bupas_local.db"
+
+        /**
+         * Migraciones incrementales versionadas. Al agregar una versión nueva,
+         * añada aquí su [Migration] en lugar de recurrir a migraciones destructivas.
+         */
+        val MIGRATIONS: Array<Migration> = emptyArray()
     }
 }

@@ -41,6 +41,7 @@ android {
         buildConfigField("Boolean", "USE_FAKE_DATA", useFakeData)
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        resourceConfigurations += listOf("es")
         vectorDrawables {
             useSupportLibrary = true
         }
@@ -49,6 +50,7 @@ android {
     flavorDimensions += "environment"
     productFlavors {
         create("dev") {
+            isDefault = true
             dimension = "environment"
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
@@ -103,6 +105,10 @@ android {
     }
 }
 
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 base {
     archivesName.set("app-bupas-v$fullVersionName-$builderTag")
 }
@@ -120,7 +126,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
-    implementation(libs.androidx.compose.ui.text.google.fonts)
+    implementation(libs.androidx.core.splashscreen)
 
     implementation(libs.androidx.navigation.compose)
 
