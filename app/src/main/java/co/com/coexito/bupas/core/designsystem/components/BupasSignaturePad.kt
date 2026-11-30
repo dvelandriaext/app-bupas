@@ -34,13 +34,18 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import co.com.coexito.bupas.R
 import co.com.coexito.bupas.core.designsystem.theme.BupasTheme
 import java.util.Base64
 import java.util.Locale
 
 private val SignaturePadHeight = 160.dp
+private const val LABEL_REQUIRED_SUFFIX = " *"
 
 /**
  * Componente stateless de captura de firma digital en campo para HU-006 (CA 7).
@@ -52,7 +57,7 @@ fun SignaturePadWidget(
     onSignatureCaptured: (String) -> Unit,
     onSignatureCleared: () -> Unit,
     modifier: Modifier = Modifier,
-    label: String = "Firma digital de quien entrega",
+    label: String? = null,
     isRequired: Boolean = true,
     readOnly: Boolean = false,
     isError: Boolean = false,
@@ -67,8 +72,9 @@ fun SignaturePadWidget(
     var padHeightPx by remember { mutableIntStateOf(300) }
 
     Column(modifier = modifier.fillMaxWidth()) {
+        val resolvedLabel = label ?: stringResource(R.string.label_signature)
         SignaturePadHeader(
-            label = if (isRequired) "$label *" else label,
+            label = if (isRequired) resolvedLabel + LABEL_REQUIRED_SUFFIX else resolvedLabel,
             showClearAction = !readOnly && hasSignature,
             showError = showError,
             onSignatureCleared = {
@@ -127,7 +133,7 @@ private fun SignaturePadHeader(
             color = if (showError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
         )
         if (showClearAction) {
-            BupasTextButton(text = "Limpiar firma", onClick = onSignatureCleared)
+            BupasTextButton(text = stringResource(R.string.signature_clear), onClick = onSignatureCleared)
         }
     }
 }
@@ -145,6 +151,11 @@ private fun SignatureCanvasSurface(
     onStrokeEnd: () -> Unit
 ) {
     val containerColor = if (readOnly) BupasTheme.extendedColors.readOnlySurface else MaterialTheme.colorScheme.surface
+    val canvasDescription = when {
+        hasSignature -> stringResource(R.string.signature_registered)
+        readOnly -> stringResource(R.string.signature_missing)
+        else -> stringResource(R.string.signature_prompt)
+    }
     val borderColor = when {
         showError -> MaterialTheme.colorScheme.error
         readOnly -> BupasTheme.extendedColors.borderDisabled
@@ -155,7 +166,8 @@ private fun SignatureCanvasSurface(
         modifier = Modifier
             .fillMaxWidth()
             .height(SignaturePadHeight)
-            .onSizeChanged { onSizeUpdated(it.width, it.height) },
+            .onSizeChanged { onSizeUpdated(it.width, it.height) }
+            .semantics { contentDescription = canvasDescription },
         color = containerColor,
         shape = MaterialTheme.shapes.medium,
         border = BorderStroke(width = if (showError) 2.dp else 1.dp, color = borderColor)
@@ -197,13 +209,17 @@ private fun SignatureOverlayFeedback(hasStrokes: Boolean, hasSignature: Boolean,
         ) {
             Icon(Icons.Default.CheckCircle, contentDescription = null, tint = BupasTheme.extendedColors.successAccent)
             Text(
-                text = "Firma digital registrada",
+                text = stringResource(R.string.signature_registered),
                 style = MaterialTheme.typography.bodyMedium,
                 color = BupasTheme.extendedColors.successAccent
             )
         }
         !hasStrokes && !hasSignature -> Text(
-            text = if (readOnly) "Sin firma digital registrada" else "Firme aquí con el dedo",
+            text = if (readOnly) {
+                stringResource(R.string.signature_missing)
+            } else {
+                stringResource(R.string.signature_prompt)
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )

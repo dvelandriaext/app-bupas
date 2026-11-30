@@ -34,7 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import co.com.coexito.bupas.R
 import co.com.coexito.bupas.core.designsystem.theme.BupasTheme
 import co.com.coexito.bupas.domain.model.OrdenStatus
 import co.com.coexito.bupas.domain.model.OrderSearchFilter
@@ -171,14 +173,14 @@ private fun FilterHeaderRow(onDismiss: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Filtrar órdenes asignadas",
+            text = stringResource(R.string.filter_title),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface
         )
         IconButton(onClick = onDismiss) {
             Icon(
                 imageVector = Icons.Default.Close,
-                contentDescription = "Cerrar filtros"
+                contentDescription = stringResource(R.string.cd_close_filters)
             )
         }
     }
@@ -194,7 +196,7 @@ private fun DateRangeSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(BupasTheme.spacing.xs)) {
         Text(
-            text = "Rango de fechas (máximo 1 mes)",
+            text = stringResource(R.string.filter_date_range),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -203,13 +205,13 @@ private fun DateRangeSection(
             horizontalArrangement = Arrangement.spacedBy(BupasTheme.spacing.sm)
         ) {
             DatePickerTriggerButton(
-                label = "Desde",
+                label = stringResource(R.string.filter_from),
                 dateValue = startDate,
                 onClick = onPickStartDate,
                 modifier = Modifier.weight(1f)
             )
             DatePickerTriggerButton(
-                label = "Hasta",
+                label = stringResource(R.string.filter_to),
                 dateValue = endDate,
                 onClick = onPickEndDate,
                 modifier = Modifier.weight(1f)
@@ -257,7 +259,7 @@ private fun StatusFilterSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(BupasTheme.spacing.xs)) {
         Text(
-            text = "Estado de la orden",
+            text = stringResource(R.string.filter_status),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -268,7 +270,7 @@ private fun StatusFilterSection(
             FilterChip(
                 selected = selectedStatus == null,
                 onClick = { onStatusSelected(null) },
-                label = { Text("Todos") }
+                label = { Text(stringResource(R.string.filter_all)) }
             )
             OrdenStatus.entries.forEach { status ->
                 FilterChip(
@@ -294,20 +296,20 @@ private fun TextFilterFieldsSection(
         BupasTextField(
             value = filter.clientQuery,
             onValueChange = onClientQueryChanged,
-            label = "Cliente (NIT o Razón Social)",
-            placeholder = "Ej: Serviteca o 890.300"
+            label = stringResource(R.string.filter_client),
+            placeholder = stringResource(R.string.filter_client_placeholder)
         )
         BupasTextField(
             value = filter.numeroSolicitud,
             onValueChange = onSolicitudChanged,
-            label = "Número de solicitud",
-            placeholder = "Ej: SOL-2026-00148"
+            label = stringResource(R.string.filter_request),
+            placeholder = stringResource(R.string.filter_request_placeholder)
         )
         BupasTextField(
             value = filter.identificadorOm,
             onValueChange = onOmChanged,
-            label = "Identificador OM",
-            placeholder = "Ej: OM-889450"
+            label = stringResource(R.string.filter_om),
+            placeholder = stringResource(R.string.filter_om_placeholder)
         )
     }
 }
@@ -324,12 +326,12 @@ private fun FilterActionButtonsRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         BupasTextButton(
-            text = "Limpiar",
+            text = stringResource(R.string.action_clear),
             onClick = onClearFilters,
             modifier = Modifier.weight(0.4f)
         )
         BupasPrimaryButton(
-            text = "Aplicar filtros",
+            text = stringResource(R.string.action_apply_filters),
             onClick = onApplyFilters,
             enabled = isApplyEnabled,
             modifier = Modifier.weight(0.6f)
@@ -357,7 +359,7 @@ private fun BupasDatePickerModal(
         onDismissRequest = onDismiss,
         confirmButton = {
             BupasTextButton(
-                text = "Aceptar",
+                text = stringResource(R.string.action_accept),
                 onClick = {
                     val selected = datePickerState.selectedDateMillis?.let { millis ->
                         Instant.ofEpochMilli(millis)
@@ -371,7 +373,7 @@ private fun BupasDatePickerModal(
         },
         dismissButton = {
             BupasTextButton(
-                text = "Cancelar",
+                text = stringResource(R.string.action_cancel),
                 onClick = onDismiss
             )
         }
@@ -390,7 +392,7 @@ private fun BupasOrderFilterSheetContentPreview() {
                 endDate = "2026-11-15",
                 status = OrdenStatus.ORDEN_ASIGNADA
             ),
-            dateRangeError = "El rango de fechas no puede superar 1 mes.",
+            dateRangeError = stringResource(R.string.filter_date_error),
             onPickStartDate = {},
             onPickEndDate = {},
             onStatusSelected = {},

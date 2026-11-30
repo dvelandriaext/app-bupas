@@ -37,8 +37,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import co.com.coexito.bupas.R
 import co.com.coexito.bupas.core.designsystem.theme.BupasTheme
 
 private val AuthCardMaxWidth = 420.dp
@@ -61,7 +63,7 @@ fun CoeBrandLogo(
         horizontalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "coéxito",
+            text = stringResource(R.string.brand_name),
             style = MaterialTheme.typography.headlineLarge.copy(
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = (-1).sp

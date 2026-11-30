@@ -24,8 +24,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import co.com.coexito.bupas.R
 import co.com.coexito.bupas.core.designsystem.theme.BupasTheme
 import co.com.coexito.bupas.core.designsystem.theme.ThemeMode
 
@@ -51,19 +55,19 @@ fun BupasThemeModeSelector(
         ) {
             ThemeModeOptionButton(
                 icon = Icons.Default.DesktopWindows,
-                contentDescription = "Tema del sistema",
+                contentDescription = stringResource(R.string.cd_theme_system),
                 isSelected = selectedMode == ThemeMode.SYSTEM,
                 onClick = { onModeSelected(ThemeMode.SYSTEM) }
             )
             ThemeModeOptionButton(
                 icon = Icons.Default.LightMode,
-                contentDescription = "Tema claro",
+                contentDescription = stringResource(R.string.cd_theme_light),
                 isSelected = selectedMode == ThemeMode.LIGHT,
                 onClick = { onModeSelected(ThemeMode.LIGHT) }
             )
             ThemeModeOptionButton(
                 icon = Icons.Default.DarkMode,
-                contentDescription = "Tema oscuro",
+                contentDescription = stringResource(R.string.cd_theme_dark),
                 isSelected = selectedMode == ThemeMode.DARK,
                 onClick = { onModeSelected(ThemeMode.DARK) }
             )
@@ -80,7 +84,9 @@ private fun ThemeModeOptionButton(
 ) {
     IconButton(
         onClick = onClick,
-        modifier = Modifier.size(36.dp),
+        modifier = Modifier
+            .size(48.dp)
+            .semantics { selected = isSelected },
         colors = IconButtonDefaults.iconButtonColors(
             containerColor = if (isSelected) {
                 MaterialTheme.colorScheme.primary
@@ -117,7 +123,7 @@ fun BupasThemeSettingsDialog(
         containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
-                text = "Apariencia",
+                text = stringResource(R.string.theme_appearance),
                 style = MaterialTheme.typography.titleLarge
             )
         },
@@ -133,12 +139,12 @@ fun BupasThemeSettingsDialog(
                 ) {
                     Column {
                         Text(
-                            text = "Tema",
+                            text = stringResource(R.string.theme_title),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = selectedMode.label,
+                            text = stringResource(selectedMode.labelRes),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -152,7 +158,7 @@ fun BupasThemeSettingsDialog(
         },
         confirmButton = {
             BupasTextButton(
-                text = "Listo",
+                text = stringResource(R.string.action_done),
                 onClick = onDismiss
             )
         }

@@ -1,2 +1,288 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Acciones y etiquetas comunes -->
+    <string name="action_ok">OK</string>
+    <string name="action_yes">Sí</string>
+    <string name="action_no">No</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_retry">Reintentar</string>
+    <string name="action_clear">Limpiar</string>
+    <string name="action_accept">Aceptar</string>
+    <string name="action_done">Listo</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_add">Agregar</string>
+    <string name="action_back_to_login">Volver al login</string>
+    <string name="loading_generic">Cargando información…</string>
+
+    <!-- Accesibilidad -->
+    <string name="cd_back">Volver</string>
+    <string name="cd_theme_settings">Configurar apariencia</string>
+    <string name="cd_safe_logout">Salida segura</string>
+    <string name="cd_theme_system">Tema del sistema</string>
+    <string name="cd_theme_light">Tema claro</string>
+    <string name="cd_theme_dark">Tema oscuro</string>
+    <string name="cd_close_filters">Cerrar filtros</string>
+    <string name="cd_show_password">Mostrar contraseña</string>
+    <string name="cd_hide_password">Ocultar contraseña</string>
+    <string name="cd_decrease_quantity">Disminuir Cantidad Acta</string>
+    <string name="cd_increase_quantity">Aumentar Cantidad Acta</string>
+    <string name="cd_edit_proveniente">Editar proveniente</string>
+    <string name="cd_delete_proveniente">Eliminar proveniente</string>
+
+    <!-- Tema -->
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="theme_appearance">Apariencia</string>
+    <string name="theme_title">Tema</string>
+
+    <!-- Autenticación HU-001 -->
+    <string name="login_title_credentials">Portal de Aplicaciones BUPAS</string>
+    <string name="login_title_two_factor">Verificación en Dos Pasos (2FA)</string>
+    <string name="login_subtitle_credentials">Coéxito · Logística Reversiva · Conductor en Campo</string>
+    <string name="login_subtitle_otp_sent">Código de 6 dígitos enviado a %1$s</string>
+    <string name="login_subtitle_otp_instruction">Ingrese el código de 6 dígitos enviado a su correo</string>
+    <string name="label_username">Usuario</string>
+    <string name="placeholder_username">conductor.bupas</string>
+    <string name="label_password">Contraseña</string>
+    <string name="action_login">Iniciar Sesión</string>
+    <string name="action_forgot_password">¿Olvidaste tu contraseña?</string>
+    <string name="action_verify">Verificar</string>
+    <string name="login_invalid_credentials_title">Credenciales Inválidas</string>
+    <string name="login_otp_dialog_title">Código de Verificación</string>
+    <string name="login_demo_banner_credentials">Entorno de Pruebas BUPAS · Usuario: conductor.bupas | Clave: Coexito2026*</string>
+    <string name="login_demo_banner_otp">Entorno de Pruebas BUPAS · Código 2FA de verificación: 123456 (Vigencia: 3 min)</string>
+    <string name="label_otp_code">Código de Verificación (6 dígitos)</string>
+    <string name="otp_validity">Vigencia del código: %1$s</string>
+
+    <!-- Recuperación de contraseña -->
+    <string name="recover_title">Recuperar contraseña</string>
+    <string name="recover_subtitle_brand">Central de Accesos · BUPAS Coéxito</string>
+    <string name="recover_subtitle_instruction">Ingrese su usuario corporativo para enviar un código de recuperación</string>
+    <string name="recover_step_two_subtitle">Hemos enviado un código a tu correo electrónico</string>
+    <string name="recover_info">El código de recuperación será enviado al correo registrado en Central de Accesos.</string>
+    <string name="recover_ldap_notice">Tu cuenta debe ser gestionada desde MiClave.</string>
+    <string name="action_request_code">Solicitar código</string>
+    <string name="action_external_reset">Cambiar contraseña en sistema externo</string>
+    <string name="action_update_password">Actualizar contraseña</string>
+    <string name="label_new_password">Nueva contraseña</string>
+    <string name="label_confirm_password">Confirmar contraseña</string>
+
+    <!-- Órdenes HU-005 -->
+    <string name="orders_title">Órdenes Asignadas BUPAS</string>
+    <string name="orders_offline_demo">Modo Sin Conexión (Demo Offline)</string>
+    <string name="orders_online">Conectado al Servidor (Online)</string>
+    <string name="orders_pending_sync_count">%1$d orden(es) en cola local (PENDING_SYNC)</string>
+    <string name="orders_catalog_synced">Catálogo y listas de precios sincronizados en Room</string>
+    <string name="orders_syncing">Sincronizando…</string>
+    <string name="orders_enable_sync">Active red para sincronizar (%1$d)</string>
+    <string name="orders_sync_now">Sincronizar ahora (%1$d)</string>
+    <string name="orders_count">%1$d de %2$d órdenes</string>
+    <string name="orders_filters_applied">Filtros aplicados</string>
+    <string name="action_filter">Filtrar</string>
+    <string name="orders_loading">Consultando órdenes asignadas…</string>
+    <string name="orders_empty_with_filters">No se encontraron órdenes con los filtros seleccionados.</string>
+    <string name="orders_empty">No tienes órdenes de recolección asignadas.</string>
+    <string name="action_clear_filters">Limpiar filtros</string>
+    <string name="orders_acta_dialog_title">Acta Respel %1$s</string>
+    <string name="orders_acta_dialog_message">Cliente: %1$s (%2$s)\nSolicitud: %3$s · OM: %4$s\nUnidades recolectadas: %5$d\n\nLa descarga y visualización PDF completa estará disponible en HU-007.</string>
+    <string name="orders_sync_dialog_title">Sincronización BUPAS</string>
+
+    <!-- Detalle de orden -->
+    <string name="order_detail_title">Detalle de Orden</string>
+    <string name="order_detail_om_subtitle">OM Oracle: %1$s</string>
+    <string name="section_general_info">Información general</string>
+    <string name="general_info_subtitle">CEDI: %1$s · Fecha: %2$s</string>
+    <string name="label_current_status">Estado actual</string>
+    <string name="label_client">Cliente</string>
+    <string name="label_nit">NIT</string>
+    <string name="label_address">Dirección</string>
+    <string name="label_address_with_city">%1$s (%2$s, %3$s)</string>
+    <string name="label_return_type">Tipo devolución</string>
+    <string name="label_seller">Vendedor</string>
+    <string name="label_observations">Observaciones</string>
+    <string name="section_field_record">Registro de recolección en campo</string>
+    <string name="field_record_subtitle">%1$d artículo(s) asociado(s)</string>
+    <string name="label_pending">Pendiente</string>
+    <string name="section_provenientes">Provenientes</string>
+    <string name="provenientes_applies">Aplica registro de terceros</string>
+    <string name="provenientes_not_applies">No aplica terceros</string>
+    <string name="provenientes_empty">Sin terceros provenientes registrados.</string>
+    <string name="provenientes_item_detail">%1$s: %2$d uds</string>
+    <string name="action_start_attention">Iniciar atención</string>
+    <string name="action_continue_attention">Continuar atención</string>
+    <string name="action_view_field_record">Ver registro en campo</string>
+    <string name="section_confirmation">Confirmación Recolección</string>
+    <string name="confirmation_subtitle_generated">Acta generada: %1$s</string>
+    <string name="confirmation_subtitle_pending">Pendiente de cierre en campo</string>
+    <string name="action_view_acta_pdf">Ver Acta (%1$s.pdf)</string>
+    <string name="order_read_only_notice">Orden en modo solo lectura (%1$s).</string>
+    <string name="order_in_progress_notice">Orden en curso (%1$s). Puede continuar el registro en campo.</string>
+
+    <!-- Recolección en campo HU-006 -->
+    <string name="collection_title">Recolección en Campo</string>
+    <string name="collection_subtitle">Atención en Campo · %1$s</string>
+    <string name="collection_header_general">Datos generales de la orden</string>
+    <string name="collection_header_scheduled">Fecha programada: %1$s</string>
+    <string name="collection_status_registered">Estado registrado</string>
+    <string name="label_cedi">CEDI</string>
+    <string name="label_request_number">Nro. Solicitud</string>
+    <string name="label_om_id">Identificador OM</string>
+    <string name="label_acta_generated">Acta Respel generada</string>
+    <string name="collection_client_title">Información del cliente</string>
+    <string name="collection_client_subtitle">NIT: %1$s</string>
+    <string name="label_pickup_address">Dirección de recogida</string>
+    <string name="label_department">Departamento</string>
+    <string name="label_city">Ciudad</string>
+    <string name="no_initial_observations">Sin observaciones iniciales</string>
+    <string name="collection_status_title">Estado Orden</string>
+    <string name="collection_status_locked">Estado definitivo bloqueado</string>
+    <string name="collection_status_editable">Seleccione el estado de atención en campo</string>
+    <string name="collection_status_help">Seleccione En Atención o Recolección Parcial para habilitar el registro en campo, o No Recolectada para reportar novedad.</string>
+    <string name="label_incident_detail">Detalle Novedad</string>
+    <string name="placeholder_incident_detail">Describa el motivo por el cual no se realizó la recolección</string>
+    <string name="label_attention_start">Inicio de atención:</string>
+    <string name="label_attention_end">Finalización de atención:</string>
+    <string name="collection_offline_saved">Avance resguardado localmente sin conexión (pendiente de sincronizar).</string>
+    <string name="collection_read_only_footer">Orden bloqueada en modo solo lectura (%1$s).</string>
+    <string name="collection_read_only_footer_acta"> Acta: %1$s.</string>
+
+    <!-- Terceros provenientes -->
+    <string name="provenientes_title">Terceros Provenientes</string>
+    <string name="provenientes_count">%1$d tercero(s) registrado(s)</string>
+    <string name="provenientes_question">Indique si las baterías provienen de terceros</string>
+    <string name="provenientes_applies_short">¿Aplica provenientes?</string>
+    <string name="action_add_provenientes">+ Agregar Provenientes</string>
+    <string name="provenientes_item_title">%1$s (%2$s)</string>
+    <string name="provenientes_item_summary">%1$s: %2$d uds · %3$s · %4$s</string>
+    <string name="provenientes_edit_title">Editar tercero proveniente</string>
+    <string name="provenientes_add_title">Agregar tercero proveniente</string>
+    <string name="label_nit_cedula">NIT / Cédula</string>
+    <string name="label_razon_social">Razón Social / Nombre</string>
+    <string name="label_battery_type">Tipo de batería *</string>
+    <string name="label_battery_quantity">Cantidad de baterías</string>
+    <string name="label_phone">Teléfono</string>
+    <string name="label_email">Correo electrónico</string>
+
+    <!-- Registro de artículos y firma -->
+    <string name="collection_record_title">Registro de recolección en campo</string>
+    <string name="collection_record_subtitle">Diligencie Cantidad Acta en cada referencia BUPAS (entero &gt;= 0)</string>
+    <string name="collection_required_hint">Campo requerido (ingrese 0 si no recolectó)</string>
+    <string name="item_initial_weight_value">Cantidad inicial: %1$d uds · Peso unit.: %2$s kg · Valor unit.: %3$s</string>
+    <string name="label_cantidad_acta">Cantidad Acta *</string>
+    <string name="item_weight_value">%1$s kg · %2$s</string>
+    <string name="collection_confirmation_title">Confirmación Recolección</string>
+    <string name="collection_confirmation_generated">Acta Respel generada: %1$s</string>
+    <string name="collection_confirmation_pending">Datos obligatorios de entrega y firma digital</string>
+    <string name="label_responsible_name">Responsable que entrega</string>
+    <string name="placeholder_responsible_name">Ej. Juan Carlos Gómez</string>
+    <string name="label_id_document">Documento Identificación</string>
+    <string name="placeholder_id_document">Ej. 1020304050</string>
+    <string name="label_final_observations">Observaciones finales de recolección</string>
+    <string name="placeholder_final_observations">Novedades o notas finales de la entrega en campo</string>
+    <string name="label_signature">Firma digital de quien entrega</string>
+    <string name="action_view_acta_named">Ver Acta (%1$s.pdf)</string>
+    <string name="action_save_progress">Guardar avance</string>
+    <string name="action_register_no_collected">Registrar No Recolectada</string>
+    <string name="action_finish_collection">Finalizar recolección</string>
+    <string name="dialog_finish_title">Finalizar recolección</string>
+    <string name="dialog_finish_message">¿Está seguro de finalizar la recolección? Una vez finalizada, no podrá modificar la información registrada.</string>
+    <string name="dialog_no_collected_title">Confirmar No Recolectada</string>
+    <string name="dialog_no_collected_message">¿Está seguro de registrar la orden como No Recolectada? Una vez guardada, quedará en modo solo lectura.</string>
+
+    <!-- Firma -->
+    <string name="signature_clear">Limpiar firma</string>
+    <string name="signature_registered">Firma digital registrada</string>
+    <string name="signature_missing">Sin firma digital registrada</string>
+    <string name="signature_prompt">Firme aquí con el dedo</string>
+
+    <!-- Acta Respel HU-007 -->
+    <string name="acta_title">Acta Respel %1$s</string>
+    <string name="acta_title_fallback">Acta Respel</string>
+    <string name="acta_subtitle">%1$s · Solicitud %2$s</string>
+    <string name="acta_contingency_title">Simulador de Contingencia (Demo HU-007)</string>
+    <string name="acta_contingency_subtitle">Pruebe los escenarios de fallo de generación PDF (CA 3) y fallo de envío por correo con reintentos 2h/4h/6h (CA 2)</string>
+    <string name="action_simulate_generation_error">Simular Error Generación (CA 3)</string>
+    <string name="action_simulate_send_error">Simular Error Envío (CA 2)</string>
+    <string name="acta_traceability_title">Trazabilidad y Envío del Acta</string>
+    <string name="acta_traceability_subtitle">Solicitud %1$s · OM %2$s · %3$s</string>
+    <string name="label_acta_number_channel">Nro. de Acta (%1$s)</string>
+    <string name="label_pdf_file">Archivo Oficial PDF</string>
+    <string name="label_email_subject">Asunto de Correo</string>
+    <string name="label_dest_emails">Correos Destino</string>
+    <string name="label_generation_datetime">Fecha/Hora Generación</string>
+    <string name="label_send_datetime">Fecha/Hora Envío</string>
+    <string name="value_send_pending">Pendiente / Con novedad de envío</string>
+    <string name="label_driver_vehicle">Conductor y Vehículo OTM</string>
+    <string name="value_driver_vehicle">%1$s (CC %2$s) · Placa %3$s</string>
+    <string name="label_acta_state">Acta: %1$s</string>
+    <string name="label_send_state">Envío: %1$s</string>
+    <string name="acta_retry_plan">Plan de reintentos automáticos: hasta %1$d intentos (%2$s).</string>
+    <string name="action_view_acta_file">Ver Acta (%1$s)</string>
+    <string name="action_download_pdf">Descargar PDF (%1$s)</string>
+    <string name="action_retry_contingency">Reintentar contingencia de Acta / Correo</string>
+    <string name="official_doc_title">Documento Oficial: %1$s</string>
+    <string name="official_doc_subtitle">Fecha de expedición: %1$s · Consecutivo %2$s</string>
+    <string name="doc_datetime_channel">Fecha: %1$s · Canal: %2$s (%3$s)</string>
+    <string name="heading_generator_data">1. Datos del Generador del Residuo</string>
+    <string name="label_razon_nit">Razón Social / NIT</string>
+    <string name="value_razon_nit">%1$s · NIT %2$s</string>
+    <string name="label_dept_city">Departamento / Municipio</string>
+    <string name="value_dept_city">%1$s / %2$s</string>
+    <string name="label_phone_email">Teléfono / Correo</string>
+    <string name="value_phone_email">%1$s · %2$s</string>
+    <string name="label_delivered_by">Entregado Por / Responsable</string>
+    <string name="heading_waste_detail">2. Detalle de Residuos Recolectados (Cantidad &gt; 0)</string>
+    <string name="label_totals_acta">TOTALES ACTA</string>
+    <string name="value_units_weight">%1$d uds · %2$s kg</string>
+    <string name="label_ref">Ref: %1$s</string>
+    <string name="heading_third_parties">3. Información de Terceros Provenientes</string>
+    <string name="no_third_parties">No aplica desglose de terceros provenientes para esta recolección.</string>
+    <string name="third_party_line">Tipo: %1$s · Cantidad: %2$d uds · Tel: %3$s · Correo: %4$s</string>
+    <string name="heading_observations">4. Observaciones y Clasificación Respel</string>
+    <string name="label_collection_observations">Observaciones de la Recolección</string>
+    <string name="no_observations">Sin observaciones adicionales.</string>
+    <string name="label_respel_classification">Clasificación Normativa Respel</string>
+    <string name="heading_transport_signature">5. Datos de Transporte OTM y Firma Digital</string>
+    <string name="label_driver_responsible">Conductor Responsable</string>
+    <string name="label_citizenship_id">Cédula de Ciudadanía</string>
+    <string name="label_vehicle_plate">Placa del Vehículo</string>
+    <string name="label_signature_registered">Firma digital registrada en acta</string>
+
+    <!-- Tarjetas de orden y totales -->
+    <string name="card_request">Solicitud: %1$s</string>
+    <string name="card_om">OM Oracle: %1$s</string>
+    <string name="card_pending_sync">Pendiente sincronizar</string>
+    <string name="card_nit_date">NIT: %1$s · Fecha: %2$s</string>
+    <string name="card_address">%1$s (%2$s, %3$s)</string>
+    <string name="card_weight">Peso total: %1$s kg</string>
+    <string name="card_value">Valor compra: %1$s</string>
+    <string name="action_view_acta">Ver Acta</string>
+    <string name="action_view_detail">Ver detalle</string>
+    <string name="totals_units">Total Unidades</string>
+    <string name="totals_kg">Total (kg)</string>
+    <string name="totals_value">Total ($)</string>
+
+    <!-- Filtros HU-005 -->
+    <string name="filter_title">Filtrar órdenes asignadas</string>
+    <string name="filter_date_range">Rango de fechas (máximo 1 mes)</string>
+    <string name="filter_from">Desde</string>
+    <string name="filter_to">Hasta</string>
+    <string name="filter_status">Estado de la orden</string>
+    <string name="filter_all">Todos</string>
+    <string name="filter_client">Cliente (NIT o Razón Social)</string>
+    <string name="filter_client_placeholder">Ej: Serviteca o 890.300</string>
+    <string name="filter_request">Número de solicitud</string>
+    <string name="filter_request_placeholder">Ej: SOL-2026-00148</string>
+    <string name="filter_om">Identificador OM</string>
+    <string name="filter_om_placeholder">Ej: OM-889450</string>
+    <string name="action_apply_filters">Aplicar filtros</string>
+    <string name="filter_date_error">El rango de fechas no puede superar 1 mes.</string>
+
+    <string name="timestamp_row">%1$s %2$s</string>
+    <string name="item_code_description">%1$s • %2$s</string>
+    <string name="item_detail_line">Cantidad inicial: %1$d • Cantidad Acta: %2$s • Peso unit.: %3$s kg</string>
+
+    <!-- Marca -->
+    <string name="brand_name">coéxito</string>
 </resources>

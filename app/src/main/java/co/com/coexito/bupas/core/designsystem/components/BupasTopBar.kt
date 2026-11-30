@@ -18,7 +18,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import co.com.coexito.bupas.R
 import co.com.coexito.bupas.core.designsystem.theme.BupasTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,7 +64,7 @@ fun BupasTopBar(
                 IconButton(onClick = onBackClick) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Volver"
+                        contentDescription = stringResource(R.string.cd_back)
                     )
                 }
             }
@@ -72,7 +74,7 @@ fun BupasTopBar(
                 IconButton(onClick = onThemeSettingsClick) {
                     Icon(
                         imageVector = Icons.Default.Contrast,
-                        contentDescription = "Configurar apariencia"
+                        contentDescription = stringResource(R.string.cd_theme_settings)
                     )
                 }
             }
@@ -80,7 +82,7 @@ fun BupasTopBar(
                 IconButton(onClick = onLogoutClick) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Logout,
-                        contentDescription = "Salida segura"
+                        contentDescription = stringResource(R.string.cd_safe_logout)
                     )
                 }
             }

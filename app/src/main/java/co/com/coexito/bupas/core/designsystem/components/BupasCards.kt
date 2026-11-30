@@ -18,8 +18,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import co.com.coexito.bupas.R
 import co.com.coexito.bupas.core.designsystem.theme.BupasTheme
 import co.com.coexito.bupas.domain.model.OrdenRecoleccion
 import co.com.coexito.bupas.domain.model.OrdenStatus
@@ -36,7 +38,7 @@ fun BupasOrderCard(
     modifier: Modifier = Modifier,
     onViewActaClick: ((String) -> Unit)? = null
 ) {
-    val currencyFormatter = NumberFormat.getCurrencyInstance(Locale("es", "CO")).apply {
+    val currencyFormatter = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-CO")).apply {
         maximumFractionDigits = 0
     }
 
@@ -57,12 +59,12 @@ fun BupasOrderCard(
             ) {
                 Column {
                     Text(
-                        text = "Solicitud: ${order.numeroSolicitud}",
+                        text = stringResource(R.string.card_request, order.numeroSolicitud),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "OM Oracle: ${order.identificadorOm}",
+                        text = stringResource(R.string.card_om, order.identificadorOm),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -79,7 +81,7 @@ fun BupasOrderCard(
                             shape = MaterialTheme.shapes.small
                         ) {
                             Text(
-                                text = "Pendiente sincronizar",
+                                text = stringResource(R.string.card_pending_sync),
                                 style = MaterialTheme.typography.labelSmall,
                                 modifier = Modifier.padding(
                                     horizontal = BupasTheme.spacing.sm,
@@ -101,12 +103,17 @@ fun BupasOrderCard(
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "NIT: ${order.nitCliente} • Fecha: ${order.fechaRecoleccion}",
+                text = stringResource(R.string.card_nit_date, order.nitCliente, order.fechaRecoleccion),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "${order.direccionRecogida} (${order.ciudad}, ${order.departamento})",
+                text = stringResource(
+                    R.string.card_address,
+                    order.direccionRecogida,
+                    order.ciudad,
+                    order.departamento
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(top = BupasTheme.spacing.xs)
@@ -121,12 +128,18 @@ fun BupasOrderCard(
             ) {
                 Column {
                     Text(
-                        text = "Peso total: ${String.format(Locale.US, "%.1f", order.pesoTotalEstimadoKg)} kg",
+                        text = stringResource(
+                            R.string.card_weight,
+                            String.format(Locale.US, "%.1f", order.pesoTotalEstimadoKg)
+                        ),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Valor compra: ${currencyFormatter.format(order.valorCompraTotalEstimado)}",
+                        text = stringResource(
+                            R.string.card_value,
+                            currencyFormatter.format(order.valorCompraTotalEstimado)
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -135,13 +148,13 @@ fun BupasOrderCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(BupasTheme.spacing.xs)) {
                     if (order.numeroActaGenerada != null && onViewActaClick != null) {
                         BupasTextButton(
-                            text = "Ver Acta",
+                            text = stringResource(R.string.action_view_acta),
                             enabled = order.canViewActaPdf,
                             onClick = { onViewActaClick(order.numeroActaGenerada) }
                         )
                     }
                     BupasTextButton(
-                        text = "Ver detalle",
+                        text = stringResource(R.string.action_view_detail),
                         onClick = { onViewDetailClick(order) }
                     )
                 }
@@ -204,7 +217,7 @@ fun BupasSummaryTotalsBar(
     totalValorCompra: Double,
     modifier: Modifier = Modifier
 ) {
-    val currencyFormatter = NumberFormat.getCurrencyInstance(Locale("es", "CO")).apply {
+    val currencyFormatter = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-CO")).apply {
         maximumFractionDigits = 0
     }
 
@@ -223,15 +236,15 @@ fun BupasSummaryTotalsBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             SummaryMetricItem(
-                label = "Total Unidades",
+                label = stringResource(R.string.totals_units),
                 value = totalUnidades.toString()
             )
             SummaryMetricItem(
-                label = "Total (kg)",
+                label = stringResource(R.string.totals_kg),
                 value = "${String.format(Locale.US, "%.1f", totalPesoKg)} kg"
             )
             SummaryMetricItem(
-                label = "Total ($)",
+                label = stringResource(R.string.totals_value),
                 value = currencyFormatter.format(totalValorCompra)
             )
         }

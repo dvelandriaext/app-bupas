@@ -9,7 +9,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import co.com.coexito.bupas.R
 import co.com.coexito.bupas.core.designsystem.theme.BupasTheme
 
 /**
@@ -22,8 +24,9 @@ fun BupasAlertModal(
     message: String,
     onDismiss: () -> Unit,
     isError: Boolean = false,
-    confirmButtonText: String = "OK"
+    confirmButtonText: String? = null
 ) {
+    val resolvedConfirmText = confirmButtonText ?: stringResource(R.string.action_ok)
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = MaterialTheme.shapes.large,
@@ -55,7 +58,7 @@ fun BupasAlertModal(
         },
         confirmButton = {
             BupasTextButton(
-                text = confirmButtonText,
+                text = resolvedConfirmText,
                 onClick = onDismiss
             )
         }
@@ -73,9 +76,11 @@ fun BupasConfirmDialog(
     message: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    confirmText: String = "Sí",
-    dismissText: String = "No"
+    confirmText: String? = null,
+    dismissText: String? = null
 ) {
+    val resolvedConfirmText = confirmText ?: stringResource(R.string.action_yes)
+    val resolvedDismissText = dismissText ?: stringResource(R.string.action_no)
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = MaterialTheme.shapes.large,
@@ -103,13 +108,13 @@ fun BupasConfirmDialog(
         },
         confirmButton = {
             BupasTextButton(
-                text = confirmText,
+                text = resolvedConfirmText,
                 onClick = onConfirm
             )
         },
         dismissButton = {
             BupasTextButton(
-                text = dismissText,
+                text = resolvedDismissText,
                 onClick = onDismiss
             )
         }

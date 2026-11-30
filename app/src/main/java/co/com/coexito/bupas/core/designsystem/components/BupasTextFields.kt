@@ -29,17 +29,24 @@ import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import co.com.coexito.bupas.R
 import co.com.coexito.bupas.core.designsystem.theme.BupasTheme
+import java.util.Locale
 
 private val CoeInputMinHeight = 56.dp
 
@@ -69,11 +76,33 @@ fun BupasTextField(
 ) {
     val showError = isError || !errorMessage.isNullOrBlank()
     val displayLabel = if (isRequired) "$label *" else label
+    var internalText by remember { mutableStateOf(value) }
+    var lastEmittedText by remember { mutableStateOf(value) }
+    if (!value.equals(lastEmittedText, ignoreCase = true) && !value.equals(internalText, ignoreCase = true)) {
+        internalText = value
+        lastEmittedText = value
+    } else if (value.isEmpty() && internalText.isNotEmpty()) {
+        internalText = ""
+        lastEmittedText = ""
+    }
+    val visualTransform = remember(value, internalText) {
+        if (value.isNotEmpty() && value == internalText.uppercase() && value != internalText) {
+            VisualTransformation { annotated ->
+                TransformedText(AnnotatedString(annotated.text.uppercase()), OffsetMapping.Identity)
+            }
+        } else {
+            VisualTransformation.None
+        }
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
+            value = internalText,
+            onValueChange = { nextText ->
+                internalText = nextText
+                lastEmittedText = nextText
+                onValueChange(nextText)
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = CoeInputMinHeight),
@@ -95,6 +124,7 @@ fun BupasTextField(
             minLines = minLines,
             textStyle = MaterialTheme.typography.bodyLarge,
             shape = MaterialTheme.shapes.small,
+            visualTransformation = visualTransform,
             keyboardOptions = keyboardOptions,
             colors = coeOutlinedTextFieldColors(
                 isValid = isValid && !showError,
@@ -130,11 +160,21 @@ fun BupasPasswordField(
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     val showError = isError || !errorMessage.isNullOrBlank()
     val displayLabel = if (isRequired) "$label *" else label
+    var internalText by remember { mutableStateOf(value) }
+    var lastEmittedText by remember { mutableStateOf(value) }
+    if (value != lastEmittedText && value != internalText) {
+        internalText = value
+        lastEmittedText = value
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
+            value = internalText,
+            onValueChange = { nextText ->
+                internalText = nextText
+                lastEmittedText = nextText
+                onValueChange(nextText)
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = CoeInputMinHeight),
@@ -165,9 +205,9 @@ fun BupasPasswordField(
                             Icons.Default.Visibility
                         },
                         contentDescription = if (passwordVisible) {
-                            "Ocultar contraseña"
+                            stringResource(R.string.cd_hide_password)
                         } else {
-                            "Mostrar contraseña"
+                            stringResource(R.string.cd_show_password)
                         }
                     )
                 }
@@ -200,7 +240,7 @@ fun BupasOtpField(
 ) {
     val minutes = remainingSeconds / 60
     val seconds = remainingSeconds % 60
-    val timerText = String.format("%02d:%02d", minutes, seconds)
+    val timerText = String.format(Locale.US, "%02d:%02d", minutes, seconds)
 
     Column(modifier = modifier.fillMaxWidth()) {
         BupasTextField(
@@ -209,7 +249,7 @@ fun BupasOtpField(
                 val filtered = input.filter { it.isDigit() }.take(6)
                 onCodeChange(filtered)
             },
-            label = "Código de Verificación (6 dígitos)",
+            label = stringResource(R.string.label_otp_code),
             placeholder = "000000",
             isRequired = true,
             isError = isError,
@@ -219,7 +259,7 @@ fun BupasOtpField(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
         )
         Text(
-            text = "Vigencia del código: $timerText",
+            text = stringResource(R.string.otp_validity, timerText),
             style = MaterialTheme.typography.bodySmall,
             color = if (remainingSeconds <= 0) {
                 MaterialTheme.colorScheme.error
@@ -261,7 +301,7 @@ fun BupasQuantityActaField(
             if (!readOnly) {
                 QuantityStepButton(
                     icon = Icons.Default.Remove,
-                    contentDescription = "Disminuir Cantidad Acta",
+                    contentDescription = stringResource(R.string.cd_decrease_quantity),
                     onClick = { applyStep(((quantityActa ?: 0) - 1).coerceAtLeast(0)) }
                 )
             }
@@ -291,7 +331,7 @@ fun BupasQuantityActaField(
             if (!readOnly) {
                 QuantityStepButton(
                     icon = Icons.Default.Add,
-                    contentDescription = "Aumentar Cantidad Acta",
+                    contentDescription = stringResource(R.string.cd_increase_quantity),
                     onClick = { applyStep((quantityActa ?: 0) + 1) }
                 )
             }

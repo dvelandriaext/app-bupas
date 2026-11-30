@@ -1,43 +1,32 @@
 package co.com.coexito.bupas.core.designsystem.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.googlefonts.Font
-import androidx.compose.ui.text.googlefonts.GoogleFont
 import androidx.compose.ui.unit.sp
 import co.com.coexito.bupas.R
 
-private val googleFontProvider = GoogleFont.Provider(
-    providerAuthority = "com.google.android.gms.fonts",
-    providerPackage = "com.google.android.gms",
-    certificates = R.array.com_google_android_gms_fonts_certs
+/**
+ * Fuente corporativa empaquetada en `res/font` (variable `wght`) para garantizar la identidad
+ * visual Plus Jakarta Sans incluso en el primer arranque sin conectividad. Al estar embebida,
+ * no depende de Google Fonts ni de Google Play Services en tiempo de ejecución.
+ */
+@OptIn(ExperimentalTextApi::class)
+private fun plusJakartaSans(weight: Int): Font = Font(
+    resId = R.font.plus_jakarta_sans_variable,
+    weight = FontWeight(weight),
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight))
 )
 
-private val plusJakartaSansGoogleFont = GoogleFont("Plus Jakarta Sans")
-
 val PlusJakartaSansFontFamily = FontFamily(
-    Font(
-        googleFont = plusJakartaSansGoogleFont,
-        fontProvider = googleFontProvider,
-        weight = FontWeight.Normal
-    ),
-    Font(
-        googleFont = plusJakartaSansGoogleFont,
-        fontProvider = googleFontProvider,
-        weight = FontWeight.Medium
-    ),
-    Font(
-        googleFont = plusJakartaSansGoogleFont,
-        fontProvider = googleFontProvider,
-        weight = FontWeight.SemiBold
-    ),
-    Font(
-        googleFont = plusJakartaSansGoogleFont,
-        fontProvider = googleFontProvider,
-        weight = FontWeight.Bold
-    )
+    plusJakartaSans(400),
+    plusJakartaSans(500),
+    plusJakartaSans(600),
+    plusJakartaSans(700)
 )
 
 val BupasTypography = Typography(
