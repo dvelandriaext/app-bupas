@@ -69,6 +69,13 @@ class LoginViewModelTest {
     }
 
     @Test
+    fun `usuario ingresado se normaliza a mayusculas igual que BupasFrontend toUpperUsername`() {
+        viewModel.onEvent(LoginUiEvent.OnUsernameChanged("conductor.bupas"))
+
+        assertEquals("CONDUCTOR.BUPAS", viewModel.uiState.value.username)
+    }
+
+    @Test
     fun `campos vacios muestran Campo requerido y mantienen boton Iniciar Sesion deshabilitado`() {
         viewModel.onEvent(LoginUiEvent.OnUsernameChanged(""))
         viewModel.onEvent(LoginUiEvent.OnPasswordChanged(""))

@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
- * Fuente de datos local para persistir y destruir de forma segura la sesión autenticada 2FA (HU-001).
+ * Fuente de datos local para persistir y destruir de forma segura la sesión autenticada (HU-001).
  */
 interface SessionLocalDataSource {
     val sessionFlow: Flow<UserSession?>
@@ -39,6 +39,8 @@ class DataStoreSessionLocalDataSource @Inject constructor(
             prefs[KEY_ROLE] = session.role.name
             prefs[KEY_CEDI] = session.cedi
             prefs[KEY_ACCESS_TOKEN] = session.accessToken
+            prefs[KEY_REFRESH_TOKEN] = session.refreshToken
+            prefs[KEY_SSO_ACCESS_TOKEN] = session.ssoAccessToken
             prefs[KEY_IS_2FA_VERIFIED] = session.isTwoFactorVerified
         }
     }
@@ -52,6 +54,8 @@ class DataStoreSessionLocalDataSource @Inject constructor(
             prefs.remove(KEY_ROLE)
             prefs.remove(KEY_CEDI)
             prefs.remove(KEY_ACCESS_TOKEN)
+            prefs.remove(KEY_REFRESH_TOKEN)
+            prefs.remove(KEY_SSO_ACCESS_TOKEN)
             prefs.remove(KEY_IS_2FA_VERIFIED)
         }
     }
@@ -75,6 +79,8 @@ class DataStoreSessionLocalDataSource @Inject constructor(
             role = role,
             cedi = prefs[KEY_CEDI].orEmpty(),
             accessToken = token,
+            refreshToken = prefs[KEY_REFRESH_TOKEN].orEmpty(),
+            ssoAccessToken = prefs[KEY_SSO_ACCESS_TOKEN].orEmpty(),
             isTwoFactorVerified = true
         )
     }
@@ -87,6 +93,8 @@ class DataStoreSessionLocalDataSource @Inject constructor(
         val KEY_ROLE = stringPreferencesKey("session_role")
         val KEY_CEDI = stringPreferencesKey("session_cedi")
         val KEY_ACCESS_TOKEN = stringPreferencesKey("session_access_token")
+        val KEY_REFRESH_TOKEN = stringPreferencesKey("session_refresh_token")
+        val KEY_SSO_ACCESS_TOKEN = stringPreferencesKey("session_sso_access_token")
         val KEY_IS_2FA_VERIFIED = booleanPreferencesKey("session_is_2fa_verified")
     }
 }

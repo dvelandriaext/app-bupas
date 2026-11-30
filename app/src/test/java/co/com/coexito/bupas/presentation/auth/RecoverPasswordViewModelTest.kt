@@ -6,6 +6,7 @@ import co.com.coexito.bupas.data.repository.AuthRepositoryImpl
 import co.com.coexito.bupas.domain.model.AuthMessages
 import co.com.coexito.bupas.domain.model.UserSession
 import co.com.coexito.bupas.domain.usecase.auth.RequestPasswordRecoveryUseCase
+import co.com.coexito.bupas.domain.usecase.auth.ResetPasswordUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -27,6 +28,7 @@ import org.junit.Test
 class RecoverPasswordViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    private lateinit var repository: AuthRepositoryImpl
     private lateinit var viewModel: RecoverPasswordViewModel
 
     @Before
@@ -42,7 +44,7 @@ class RecoverPasswordViewModelTest {
                 state.value = null
             }
         }
-        val repository = AuthRepositoryImpl(
+        repository = AuthRepositoryImpl(
             authApiService = FakeAuthApiService(simulatedDelayMs = 0L),
             sessionLocalDataSource = sessionDataSource,
             ioDispatcher = testDispatcher
@@ -76,5 +78,33 @@ class RecoverPasswordViewModelTest {
         assertFalse(state.isModalError)
         assertNotNull(state.modalMessage)
         assertTrue(state.shouldReturnToLoginOnModalDismiss)
+    }
+
+    @Test
+    fun `flujo completo de recuperacion y resetPassword avanza al paso 2 y actualiza contrasena`() = runTest {
+        val fullFlowVm = RecoverPasswordViewModel(
+            requestPasswordRecoveryUseCase = RequestPasswordRecoveryUseCase(repository),
+            resetPasswordUseCase = ResetPasswordUseCase(repository)
+        )
+
+        fullFlowVm.onEvent(RecoverPasswordUiEvent.OnUsernameChanged("conductor.bupas"))
+        fullFlowVm.onEvent(RecoverPasswordUiEvent.OnRequestRecoveryCode)
+        advanceUntilIdle()
+
+        assertEquals(RecoverPasswordStep.RESET_PASSWORD, fullFlowVm.uiState.value.step)
+        fullFlowVm.onEvent(RecoverPasswordUiEvent.OnDismissModal)
+
+        fullFlowVm.onEvent(RecoverPasswordUiEvent.OnVerificationCodeChanged("123456"))
+        fullFlowVm.onEvent(RecoverPasswordUiEvent.OnNewPasswordChanged("NuevaClave2026*"))
+        fullFlowVm.onEvent(RecoverPasswordUiEvent.OnConfirmPasswordChanged("NuevaClave2026*"))
+        assertTrue(fullFlowVm.uiState.value.isResetSubmitEnabled)
+
+        fullFlowVm.onEvent(RecoverPasswordUiEvent.OnSubmitPasswordReset)
+        advanceUntilIdle()
+
+        val afterReset = fullFlowVm.uiState.value
+        assertFalse(afterReset.isModalError)
+        assertEquals(AuthMessages.PASSWORD_UPDATED_SUCCESS, afterReset.modalMessage)
+        assertTrue(afterReset.shouldReturnToLoginOnModalDismiss)
     }
 }

@@ -1,6 +1,8 @@
 package co.com.coexito.bupas.presentation.auth
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import co.com.coexito.bupas.R
 import co.com.coexito.bupas.domain.model.AuthMessages
 import co.com.coexito.bupas.domain.model.TwoFactorChallenge
 
@@ -10,17 +12,17 @@ enum class AuthStep {
 }
 
 enum class AuthAlertModal(
-    val title: String,
+    @StringRes val titleRes: Int,
     val message: String,
     val isError: Boolean
 ) {
     INVALID_CREDENTIALS(
-        title = "Credenciales Inválidas",
+        titleRes = R.string.login_invalid_credentials_title,
         message = AuthMessages.INVALID_CREDENTIALS,
         isError = true
     ),
     EMAIL_CODE_SENT(
-        title = "Código de Verificación",
+        titleRes = R.string.login_otp_dialog_title,
         message = AuthMessages.EMAIL_CODE_SENT,
         isError = false
     )
@@ -41,7 +43,8 @@ data class LoginUiState(
     val otpError: String? = null,
     val remainingSeconds: Int = TwoFactorChallenge.TWO_FACTOR_VALIDITY_SECONDS,
     val isOtpExpired: Boolean = false,
-    val activeModal: AuthAlertModal? = null
+    val activeModal: AuthAlertModal? = null,
+    val activeModalCustomMessage: String? = null
 ) {
     val isLoginButtonEnabled: Boolean
         get() = username.isNotBlank() && password.isNotBlank() && !isSubmitting
@@ -50,6 +53,9 @@ data class LoginUiState(
         get() = otpCode.length == TwoFactorChallenge.TWO_FACTOR_CODE_LENGTH &&
             !isOtpExpired &&
             !isSubmitting
+
+    val resolvedModalMessage: String?
+        get() = activeModalCustomMessage?.takeIf { it.isNotBlank() } ?: activeModal?.message
 }
 
 sealed interface LoginUiEvent {

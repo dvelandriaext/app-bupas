@@ -47,11 +47,15 @@ class LoginViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Homologado con `toUpperUsername()` de `BupasFrontend/login.ts` (`maxlength = 30`).
+     */
     private fun handleUsernameChanged(newValue: String) {
-        val error = if (newValue.isBlank()) AuthMessages.REQUIRED_FIELD else null
+        val normalized = newValue.take(MAX_CREDENTIAL_LENGTH).uppercase()
+        val error = if (normalized.isBlank()) AuthMessages.REQUIRED_FIELD else null
         _uiState.update { state ->
             state.copy(
-                username = newValue,
+                username = normalized,
                 usernameTouched = true,
                 usernameError = error
             )
@@ -59,10 +63,11 @@ class LoginViewModel @Inject constructor(
     }
 
     private fun handlePasswordChanged(newValue: String) {
-        val error = if (newValue.isBlank()) AuthMessages.REQUIRED_FIELD else null
+        val normalized = newValue.take(MAX_CREDENTIAL_LENGTH)
+        val error = if (normalized.isBlank()) AuthMessages.REQUIRED_FIELD else null
         _uiState.update { state ->
             state.copy(
-                password = newValue,
+                password = normalized,
                 passwordTouched = true,
                 passwordError = error
             )
@@ -80,8 +85,8 @@ class LoginViewModel @Inject constructor(
                 password = currentState.password
             )
             result.fold(
-                onSuccess = { challenge -> onCredentialsAuthenticated(challenge) },
-                onFailure = { onCredentialsFailed() }
+                onSuccess = { challenge -> onLoginSuccess(challenge) },
+                onFailure = { throwable -> onCredentialsFailed(throwable) }
             )
         }
     }
@@ -103,6 +108,16 @@ class LoginViewModel @Inject constructor(
         return true
     }
 
+    private suspend fun onLoginSuccess(challenge: TwoFactorChallenge) {
+        if (!challenge.requiresTwoFactor) {
+            countdownJob?.cancel()
+            _uiState.update { it.copy(isSubmitting = false) }
+            _effects.send(LoginUiEffect.NavigateToOrdersInbox)
+            return
+        }
+        onCredentialsAuthenticated(challenge)
+    }
+
     private fun onCredentialsAuthenticated(challenge: TwoFactorChallenge) {
         _uiState.update { state ->
             state.copy(
@@ -112,16 +127,20 @@ class LoginViewModel @Inject constructor(
                 isOtpExpired = false,
                 otpCode = "",
                 otpError = null,
-                activeModal = AuthAlertModal.EMAIL_CODE_SENT
+                activeModal = AuthAlertModal.EMAIL_CODE_SENT,
+                activeModalCustomMessage = challenge.message
             )
         }
     }
 
-    private fun onCredentialsFailed() {
+    private fun onCredentialsFailed(throwable: Throwable) {
+        val customMessage = throwable.message?.takeIf { it.isNotBlank() }
+            ?: AuthMessages.INVALID_CREDENTIALS
         _uiState.update { state ->
             state.copy(
                 isSubmitting = false,
-                activeModal = AuthAlertModal.INVALID_CREDENTIALS
+                activeModal = AuthAlertModal.INVALID_CREDENTIALS,
+                activeModalCustomMessage = customMessage
             )
         }
     }
@@ -132,12 +151,18 @@ class LoginViewModel @Inject constructor(
             _uiState.update { state ->
                 state.copy(
                     activeModal = null,
+                    activeModalCustomMessage = null,
                     authStep = AuthStep.TWO_FACTOR
                 )
             }
             startTwoFactorCountdown(_uiState.value.remainingSeconds)
         } else {
-            _uiState.update { it.copy(activeModal = null) }
+            _uiState.update {
+                it.copy(
+                    activeModal = null,
+                    activeModalCustomMessage = null
+                )
+            }
         }
     }
 
@@ -189,7 +214,8 @@ class LoginViewModel @Inject constructor(
             val result = verifyTwoFactorCodeUseCase(
                 username = currentState.username,
                 code = currentState.otpCode,
-                isTimerExpired = currentState.isOtpExpired
+                isTimerExpired = currentState.isOtpExpired,
+                password = currentState.password
             )
             result.fold(
                 onSuccess = {
@@ -249,5 +275,6 @@ class LoginViewModel @Inject constructor(
 
     private companion object {
         const val ONE_SECOND_MILLIS = 1_000L
+        const val MAX_CREDENTIAL_LENGTH = 30
     }
 }

@@ -7,8 +7,9 @@ import co.com.coexito.bupas.domain.repository.AuthRepository
 import javax.inject.Inject
 
 /**
- * Caso de uso para verificar el código numérico de 6 dígitos de Doble Autenticación (2FA)
- * dentro de la ventana de vigencia de 3 minutos (HU-001).
+ * Caso de uso para verificar el código de 6 dígitos de Doble Autenticación (2FA) contra
+ * `/v2/verify-2fa` enviando `username`, `password` (cifrada con RSA) y `code`,
+ * homologado con `Login.submitTwoFactor` de `BupasFrontend` (HU-001).
  */
 class VerifyTwoFactorCodeUseCase @Inject constructor(
     private val authRepository: AuthRepository
@@ -16,10 +17,11 @@ class VerifyTwoFactorCodeUseCase @Inject constructor(
     suspend operator fun invoke(
         username: String,
         code: String,
-        isTimerExpired: Boolean = false
+        isTimerExpired: Boolean = false,
+        password: String = ""
     ): Result<UserSession> {
         if (isTimerExpired) {
-            return Result.failure(AuthException.ExpiredTwoFactorCode)
+            return Result.failure(AuthException.ExpiredTwoFactorCode())
         }
         val cleanCode = code.trim()
         if (cleanCode.isBlank()) {
@@ -28,11 +30,12 @@ class VerifyTwoFactorCodeUseCase @Inject constructor(
         val isSixDigits = cleanCode.length == TwoFactorChallenge.TWO_FACTOR_CODE_LENGTH &&
             cleanCode.all { it.isDigit() }
         if (!isSixDigits) {
-            return Result.failure(AuthException.InvalidTwoFactorCode)
+            return Result.failure(AuthException.InvalidTwoFactorCode())
         }
         return authRepository.verifyTwoFactorCode(
             username = username.trim(),
-            code = cleanCode
+            code = cleanCode,
+            password = password
         )
     }
 }
