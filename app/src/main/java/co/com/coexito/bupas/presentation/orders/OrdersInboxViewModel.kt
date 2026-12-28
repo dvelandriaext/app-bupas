@@ -50,7 +50,11 @@ class OrdersInboxViewModel @Inject constructor(
 
     fun onEvent(event: OrdersInboxUiEvent) {
         when (event) {
-            OrdersInboxUiEvent.OnRefreshOrders -> fetchOrders(_uiState.value.appliedFilter)
+            OrdersInboxUiEvent.OnRefreshOrders -> {
+                if (!_uiState.value.isLoading) {
+                    fetchOrders(_uiState.value.appliedFilter)
+                }
+            }
             OrdersInboxUiEvent.OnOpenFilters -> openFilters()
             OrdersInboxUiEvent.OnDismissFilters -> _uiState.update { it.copy(isFilterSheetVisible = false) }
             is OrdersInboxUiEvent.OnStartDateSelected -> updateDraftDates(startDate = event.dateIso)

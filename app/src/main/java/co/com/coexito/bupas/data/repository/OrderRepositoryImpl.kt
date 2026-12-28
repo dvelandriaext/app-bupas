@@ -1,9 +1,11 @@
 package co.com.coexito.bupas.data.repository
 
+import co.com.coexito.bupas.core.config.EnvironmentConfig
 import co.com.coexito.bupas.core.di.IoDispatcher
 import co.com.coexito.bupas.data.local.FieldCollectionLocalDataSource
 import co.com.coexito.bupas.data.local.InMemoryFieldCollectionLocalDataSource
 import co.com.coexito.bupas.data.local.StoredFieldCollectionDraftDto
+import co.com.coexito.bupas.data.remote.BackendErrorPayloadDto
 import co.com.coexito.bupas.data.remote.FakeOrderApiService
 import co.com.coexito.bupas.data.remote.api.OrderApiService
 import co.com.coexito.bupas.data.remote.dto.ArticuloCantidadDto
@@ -12,6 +14,7 @@ import co.com.coexito.bupas.data.remote.dto.SaveFieldCollectionRequestDto
 import co.com.coexito.bupas.data.remote.mapper.parseOrdenStatus
 import co.com.coexito.bupas.data.remote.mapper.toDomain
 import co.com.coexito.bupas.data.remote.mapper.toDto
+import co.com.coexito.bupas.data.remote.mapper.toOrderDto
 import co.com.coexito.bupas.domain.model.ActaRespel
 import co.com.coexito.bupas.domain.model.AssignedOrdersResult
 import co.com.coexito.bupas.domain.model.EstadoEnvioActa
@@ -22,18 +25,71 @@ import co.com.coexito.bupas.domain.model.OrdenRecoleccion
 import co.com.coexito.bupas.domain.model.OrdenStatus
 import co.com.coexito.bupas.domain.model.OrderSearchFilter
 import co.com.coexito.bupas.domain.model.PrecioArticuloBupas
+import co.com.coexito.bupas.domain.repository.OfflineCatalogRepository
 import co.com.coexito.bupas.domain.repository.OrderRepository
 import co.com.coexito.bupas.domain.usecase.certificate.BuildActaRespelUseCase
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import retrofit2.HttpException
 
-class OrderRepositoryImpl @Inject constructor(
+class OrderRepositoryImpl private constructor(
     private val orderApiService: OrderApiService,
     private val localDataSource: FieldCollectionLocalDataSource,
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
+    private val ioDispatcher: CoroutineDispatcher,
+    private val preloadPriceListsOnFetch: Boolean,
+    private val json: Json,
+    private val offlineCatalogRepository: OfflineCatalogRepository? = null
 ) : OrderRepository {
+
+    @Inject
+    constructor(
+        orderApiService: OrderApiService,
+        localDataSource: FieldCollectionLocalDataSource,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        environmentConfig: EnvironmentConfig,
+        json: Json,
+        offlineCatalogRepository: OfflineCatalogRepository
+    ) : this(
+        orderApiService = orderApiService,
+        localDataSource = localDataSource,
+        ioDispatcher = ioDispatcher,
+        preloadPriceListsOnFetch = environmentConfig.useFakeData,
+        json = json,
+        offlineCatalogRepository = offlineCatalogRepository
+    )
+
+    constructor(
+        orderApiService: OrderApiService,
+        localDataSource: FieldCollectionLocalDataSource,
+        ioDispatcher: CoroutineDispatcher,
+        environmentConfig: EnvironmentConfig,
+        json: Json
+    ) : this(
+        orderApiService = orderApiService,
+        localDataSource = localDataSource,
+        ioDispatcher = ioDispatcher,
+        preloadPriceListsOnFetch = environmentConfig.useFakeData,
+        json = json,
+        offlineCatalogRepository = null
+    )
+
+    constructor(
+        orderApiService: OrderApiService,
+        localDataSource: FieldCollectionLocalDataSource,
+        ioDispatcher: CoroutineDispatcher
+    ) : this(
+        orderApiService = orderApiService,
+        localDataSource = localDataSource,
+        ioDispatcher = ioDispatcher,
+        preloadPriceListsOnFetch = true,
+        json = Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+        }
+    )
 
     constructor(
         orderApiService: OrderApiService,
@@ -54,6 +110,11 @@ class OrderRepositoryImpl @Inject constructor(
                 fetchRemoteAndMergeOrders(filter)
             } catch (ioError: IOException) {
                 resolveAssignedOrdersFromLocalCache(filter, ioError)
+            } catch (httpError: HttpException) {
+                throw IllegalStateException(
+                    extractHttpExceptionMessage(httpError, "Error al consultar las órdenes asignadas."),
+                    httpError
+                )
             }
         }
     }
@@ -62,9 +123,16 @@ class OrderRepositoryImpl @Inject constructor(
         numeroSolicitud: String
     ): Result<OrdenRecoleccion> = withContext(ioDispatcher) {
         runCatching {
-            val resolved = fetchAndResolveOrder(numeroSolicitud)
-            val isPending = localDataSource.getDraft(numeroSolicitud)?.pendingSync == true
-            resolved.toDomain(isPendingSync = isPending)
+            try {
+                val resolved = fetchAndResolveOrder(numeroSolicitud)
+                val isPending = localDataSource.getDraft(numeroSolicitud)?.pendingSync == true
+                resolved.toDomain(isPendingSync = isPending)
+            } catch (httpError: HttpException) {
+                throw IllegalStateException(
+                    extractHttpExceptionMessage(httpError, "No fue posible consultar el detalle de la orden."),
+                    httpError
+                )
+            }
         }
     }
 
@@ -78,8 +146,17 @@ class OrderRepositoryImpl @Inject constructor(
                 remoteItems.map { it.toDomain() }
             } catch (ioError: IOException) {
                 val cached = localDataSource.getCachedClientPriceList(nitCliente)
-                    ?: throw ioError
-                cached.map { it.toDomain() }
+                if (!cached.isNullOrEmpty()) {
+                    return@runCatching cached.map { it.toDomain() }
+                }
+                val catalogPrices = offlineCatalogRepository
+                    ?.getClientPriceListFromCatalog(nitCliente)
+                    .orEmpty()
+                if (catalogPrices.isNotEmpty()) {
+                    catalogPrices
+                } else {
+                    throw ioError
+                }
             }
         }
     }
@@ -91,7 +168,7 @@ class OrderRepositoryImpl @Inject constructor(
     ): Result<Unit> = withContext(ioDispatcher) {
         runCatching {
             ensureNotLockedCached(numeroSolicitud)
-            val current = orderApiService.getOrderBySolicitud(numeroSolicitud)
+            val current = orderApiService.getOrderBySolicitud(numeroSolicitud).toOrderDto()
             ensureNotLockedDto(current)
             val updated = orderApiService.saveFieldCollection(
                 solicitudId = numeroSolicitud,
@@ -204,7 +281,7 @@ class OrderRepositoryImpl @Inject constructor(
                 estadoEnvio = estadoEnvio,
                 detalleError = detalleError
             )
-            val updatedDto = orderApiService.getOrderBySolicitud(numeroSolicitud)
+            val updatedDto = orderApiService.getOrderBySolicitud(numeroSolicitud).toOrderDto()
             localDataSource.cacheOrder(updatedDto)
             buildActaRespelUseCase(updatedDto.toDomain())
                 ?: throw IllegalStateException("No se encontró Acta Respel para $numeroSolicitud")
@@ -214,11 +291,21 @@ class OrderRepositoryImpl @Inject constructor(
     private suspend fun fetchRemoteAndMergeOrders(
         filter: OrderSearchFilter
     ): AssignedOrdersResult {
-        val fullRemoteResponse = orderApiService.getAssignedOrders()
-        fullRemoteResponse.orders.forEach { localDataSource.cacheOrder(it) }
-        preloadClientPriceLists(fullRemoteResponse.orders)
+        val remotePage = orderApiService.getAssignedOrders(
+            startDate = filter.startDate?.trim()?.takeIf { it.isNotEmpty() },
+            endDate = filter.endDate?.trim()?.takeIf { it.isNotEmpty() },
+            fieldStatus = filter.status?.name,
+            search = resolveSearchParam(filter),
+            page = 0,
+            size = OrderApiService.DEFAULT_PAGE_SIZE
+        )
+        val remoteOrders = remotePage.content.map { it.toOrderDto() }
+        remoteOrders.forEach { localDataSource.cacheOrder(it) }
+        if (preloadPriceListsOnFetch) {
+            preloadClientPriceLists(remoteOrders)
+        }
 
-        val resolvedOrders = fullRemoteResponse.orders.map { remoteDto ->
+        val resolvedOrders = remoteOrders.map { remoteDto ->
             val resolvedDto = resolveOrderWithLocalDraft(remoteDto)
             val isPending = localDataSource.getDraft(remoteDto.numeroSolicitud)?.pendingSync == true
             resolvedDto.toDomain(isPendingSync = isPending)
@@ -226,8 +313,18 @@ class OrderRepositoryImpl @Inject constructor(
         val filtered = filterAndSortDomainOrders(resolvedOrders, filter)
         return AssignedOrdersResult(
             orders = filtered,
-            totalCount = fullRemoteResponse.totalCount
+            totalCount = remotePage.totalElements.toInt()
         )
+    }
+
+    private fun resolveSearchParam(filter: OrderSearchFilter): String? {
+        return listOf(
+            filter.numeroSolicitud,
+            filter.identificadorOm,
+            filter.clientQuery
+        )
+            .map { it.trim() }
+            .firstOrNull { it.isNotEmpty() }
     }
 
     private suspend fun preloadClientPriceLists(orders: List<OrderDto>) {
@@ -283,7 +380,7 @@ class OrderRepositoryImpl @Inject constructor(
 
         for (draft in pendingDrafts) {
             try {
-                val remoteCurrent = orderApiService.getOrderBySolicitud(draft.numeroSolicitud)
+                val remoteCurrent = orderApiService.getOrderBySolicitud(draft.numeroSolicitud).toOrderDto()
                 if (parseOrdenStatus(remoteCurrent.estado).isReadOnlyLocked) {
                     localDataSource.cacheOrder(remoteCurrent)
                     localDataSource.clearDraft(draft.numeroSolicitud)
@@ -320,7 +417,7 @@ class OrderRepositoryImpl @Inject constructor(
 
     private suspend fun fetchAndResolveOrder(numeroSolicitud: String): OrderDto {
         val remoteOrder = try {
-            val fetched = orderApiService.getOrderBySolicitud(numeroSolicitud)
+            val fetched = orderApiService.getOrderBySolicitud(numeroSolicitud).toOrderDto()
             localDataSource.cacheOrder(fetched)
             fetched
         } catch (ioError: IOException) {
@@ -344,7 +441,7 @@ class OrderRepositoryImpl @Inject constructor(
 
     private suspend fun loadBaselineAndVerifyOpen(numeroSolicitud: String): OrderDto? {
         val remoteCurrent = try {
-            val fetched = orderApiService.getOrderBySolicitud(numeroSolicitud)
+            val fetched = orderApiService.getOrderBySolicitud(numeroSolicitud).toOrderDto()
             localDataSource.cacheOrder(fetched)
             fetched
         } catch (_: IOException) {
@@ -494,6 +591,21 @@ class OrderRepositoryImpl @Inject constructor(
         estado = submission.estado.name,
         articulos = submission.articulos.map { it.toDto() }
     )
+
+    private fun extractHttpExceptionMessage(
+        httpError: HttpException,
+        fallback: String
+    ): String {
+        val rawBody = runCatching { httpError.response()?.errorBody()?.string() }.getOrNull()
+        if (rawBody.isNullOrBlank()) return fallback
+        val parsed = runCatching {
+            json.decodeFromString<BackendErrorPayloadDto>(rawBody)
+        }.getOrNull() ?: return fallback
+        return parsed.message?.trim()?.takeIf { it.isNotEmpty() }
+            ?: parsed.description?.trim()?.takeIf { it.isNotEmpty() }
+            ?: parsed.errorDetail?.trim()?.takeIf { it.isNotEmpty() }
+            ?: fallback
+    }
 
     companion object {
         const val CLOSED_ORDER_ERROR =

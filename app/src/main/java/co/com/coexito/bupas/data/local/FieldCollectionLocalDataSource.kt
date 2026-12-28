@@ -44,11 +44,16 @@ class RoomFieldCollectionLocalDataSource @Inject constructor(
 
     override suspend fun cacheOrder(order: OrderDto) {
         val normalizedKey = order.numeroSolicitud.uppercase()
+        val existingGenId = dao.getCachedOrder(normalizedKey)?.syncGenerationId.orEmpty()
         dao.upsertCachedOrder(
             CachedOrderEntity(
                 numeroSolicitud = normalizedKey,
                 orderJson = json.encodeToString(order),
-                updatedAtEpochMs = System.currentTimeMillis()
+                updatedAtEpochMs = System.currentTimeMillis(),
+                fechaRecoleccion = order.fechaRecoleccion.trim(),
+                estado = order.estado.trim(),
+                nitCliente = order.nitCliente.trim(),
+                syncGenerationId = existingGenId
             )
         )
     }

@@ -4,7 +4,8 @@ import co.com.coexito.bupas.core.common.TimeProvider
 import co.com.coexito.bupas.data.local.InMemoryFieldCollectionLocalDataSource
 import co.com.coexito.bupas.data.remote.FakeOrderApiService
 import co.com.coexito.bupas.data.remote.api.OrderApiService
-import co.com.coexito.bupas.data.remote.dto.AssignedOrdersResponseDto
+import co.com.coexito.bupas.data.remote.dto.BackendOrderDetailDto
+import co.com.coexito.bupas.data.remote.dto.BackendPagedResponseDto
 import co.com.coexito.bupas.data.remote.dto.OrderDto
 import co.com.coexito.bupas.data.remote.dto.PrecioArticuloBupasDto
 import co.com.coexito.bupas.data.remote.dto.SaveFieldCollectionRequestDto
@@ -90,19 +91,25 @@ class OrderRepositoryImplTest {
             override suspend fun getAssignedOrders(
                 startDate: String?,
                 endDate: String?,
-                status: String?,
-                clientQuery: String?,
-                numeroSolicitud: String?,
-                identificadorOm: String?
-            ): AssignedOrdersResponseDto = throw IllegalStateException("Sin conexión al servidor")
+                fieldStatus: String?,
+                city: String?,
+                driverDocument: String?,
+                search: String?,
+                page: Int,
+                size: Int
+            ): BackendPagedResponseDto<BackendOrderDetailDto> =
+                throw IllegalStateException("Sin conexión al servidor")
 
-            override suspend fun getOrderBySolicitud(solicitudId: String): OrderDto =
+            override suspend fun getOrderBySolicitud(solicitudId: String): BackendOrderDetailDto =
                 throw IllegalStateException("Sin conexión al servidor")
 
             override suspend fun saveFieldCollection(
                 solicitudId: String,
                 request: SaveFieldCollectionRequestDto
             ): OrderDto = throw IllegalStateException("Sin conexión al servidor")
+
+            override suspend fun retryActaContingency(solicitudId: String): OrderDto =
+                throw IllegalStateException("Sin conexión al servidor")
         }
         val failingRepo = OrderRepositoryImpl(failingApi, testDispatcher)
 
@@ -517,16 +524,27 @@ private class ToggleableOfflineApiService(
     override suspend fun getAssignedOrders(
         startDate: String?,
         endDate: String?,
-        status: String?,
-        clientQuery: String?,
-        numeroSolicitud: String?,
-        identificadorOm: String?
-    ): AssignedOrdersResponseDto {
+        fieldStatus: String?,
+        city: String?,
+        driverDocument: String?,
+        search: String?,
+        page: Int,
+        size: Int
+    ): BackendPagedResponseDto<BackendOrderDetailDto> {
         if (isOffline) throw IOException("Sin conexión de red en campo")
-        return delegate.getAssignedOrders(startDate, endDate, status, clientQuery, numeroSolicitud, identificadorOm)
+        return delegate.getAssignedOrders(
+            startDate = startDate,
+            endDate = endDate,
+            fieldStatus = fieldStatus,
+            city = city,
+            driverDocument = driverDocument,
+            search = search,
+            page = page,
+            size = size
+        )
     }
 
-    override suspend fun getOrderBySolicitud(solicitudId: String): OrderDto {
+    override suspend fun getOrderBySolicitud(solicitudId: String): BackendOrderDetailDto {
         if (isOffline) throw IOException("Sin conexión de red en campo")
         return delegate.getOrderBySolicitud(solicitudId)
     }
@@ -542,5 +560,10 @@ private class ToggleableOfflineApiService(
     ): OrderDto {
         if (isOffline) throw IOException("Sin conexión de red en campo")
         return delegate.saveFieldCollection(solicitudId, request)
+    }
+
+    override suspend fun retryActaContingency(solicitudId: String): OrderDto {
+        if (isOffline) throw IOException("Sin conexión de red en campo")
+        return delegate.retryActaContingency(solicitudId)
     }
 }

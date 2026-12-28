@@ -4,12 +4,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,8 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.com.coexito.bupas.BuildConfig
@@ -27,6 +36,7 @@ import co.com.coexito.bupas.R
 import co.com.coexito.bupas.core.config.AppEnvironment
 import co.com.coexito.bupas.core.designsystem.components.BupasAlertModal
 import co.com.coexito.bupas.core.designsystem.components.BupasPrimaryButton
+import co.com.coexito.bupas.core.designsystem.components.BupasSecondaryButton
 import co.com.coexito.bupas.core.designsystem.components.BupasSectionCard
 import co.com.coexito.bupas.core.designsystem.components.BupasTextButton
 import co.com.coexito.bupas.core.designsystem.components.BupasTopBar
@@ -35,8 +45,6 @@ import co.com.coexito.bupas.domain.model.ArticuloBupas
 import co.com.coexito.bupas.domain.model.OrdenRecoleccion
 import co.com.coexito.bupas.domain.model.OrdenStatus
 import co.com.coexito.bupas.domain.usecase.certificate.BuildActaRespelUseCase
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 
 @Composable
 fun ActaRespelRoute(
@@ -76,6 +84,36 @@ fun ActaRespelScreen(
                 environmentLabel = AppEnvironment.fromRaw(BuildConfig.ENVIRONMENT).badgeLabel,
                 onBackClick = onBackClick
             )
+        },
+        bottomBar = {
+            val acta = uiState.acta
+            if (acta != null && acta.canViewPdf) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 3.dp,
+                    shadowElevation = 6.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        BupasSecondaryButton(
+                            text = "Descargar PDF",
+                            leadingIcon = Icons.Default.Download,
+                            onClick = { onEvent(ActaRespelUiEvent.OnDownloadPdfClick) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        BupasPrimaryButton(
+                            text = if (uiState.isPdfDocumentVisible) "Ocultar vista" else "Ver Acta PDF",
+                            leadingIcon = Icons.Default.PictureAsPdf,
+                            onClick = { onEvent(ActaRespelUiEvent.OnViewActaPdfClick) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
         }
     ) { innerPadding ->
         Box(
@@ -121,6 +159,30 @@ private fun ActaRespelContent(
         contentPadding = PaddingValues(BupasTheme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(BupasTheme.spacing.md)
     ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    color = BupasTheme.extendedColors.infoContainer,
+                    contentColor = BupasTheme.extendedColors.infoContent,
+                    shape = CircleShape
+                ) {
+                    Text(
+                        text = "STREAM · PDF",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    )
+                }
+                Text(
+                    text = acta.nombreArchivoPdf,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         item {
             ActaTraceabilitySection(
                 acta = acta,

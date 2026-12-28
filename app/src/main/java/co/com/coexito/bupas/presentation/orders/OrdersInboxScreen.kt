@@ -1,5 +1,6 @@
 package co.com.coexito.bupas.presentation.orders
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
@@ -20,6 +22,7 @@ import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -31,12 +34,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -115,6 +120,20 @@ fun OrdersInboxScreen(
     modifier: Modifier = Modifier,
     onThemeSettingsClick: (() -> Unit)? = null
 ) {
+    var quickStatusFilter by rememberSaveable { mutableStateOf("ALL") }
+    val quickFilteredOrders = remember(uiState.orders, quickStatusFilter) {
+        when (quickStatusFilter) {
+            "ASSIGNED" -> uiState.orders.filter { it.estado == OrdenStatus.ORDEN_ASIGNADA }
+            "IN_ATTENTION" -> uiState.orders.filter {
+                it.estado == OrdenStatus.EN_ATENCION || it.estado == OrdenStatus.RECOLECCION_PARCIAL
+            }
+            "CLOSED" -> uiState.orders.filter {
+                it.estado == OrdenStatus.RECOLECCION_REALIZADA || it.estado == OrdenStatus.NO_RECOLECTADA
+            }
+            else -> uiState.orders
+        }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -122,6 +141,7 @@ fun OrdersInboxScreen(
                 title = stringResource(R.string.orders_title),
                 subtitle = driverSubtitle,
                 environmentLabel = AppEnvironment.fromRaw(BuildConfig.ENVIRONMENT).badgeLabel,
+                onRefreshClick = { onEvent(OrdersInboxUiEvent.OnRefreshOrders) },
                 onThemeSettingsClick = onThemeSettingsClick,
                 onLogoutClick = onSafeLogout
             )
@@ -142,14 +162,42 @@ fun OrdersInboxScreen(
                 )
             }
             OrdersFilterSummaryHeader(
-                visibleCount = uiState.orders.size,
+                visibleCount = quickFilteredOrders.size,
                 totalCount = uiState.totalCount,
                 hasActiveFilters = uiState.appliedFilter.hasActiveFilters,
                 onOpenFilters = { onEvent(OrdersInboxUiEvent.OnOpenFilters) },
                 onClearFilters = { onEvent(OrdersInboxUiEvent.OnClearFilters) }
             )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = BupasTheme.spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = quickStatusFilter == "ALL",
+                    onClick = { quickStatusFilter = "ALL" },
+                    label = { Text("Todas (${uiState.orders.size})") }
+                )
+                FilterChip(
+                    selected = quickStatusFilter == "ASSIGNED",
+                    onClick = { quickStatusFilter = "ASSIGNED" },
+                    label = { Text("Asignadas") }
+                )
+                FilterChip(
+                    selected = quickStatusFilter == "IN_ATTENTION",
+                    onClick = { quickStatusFilter = "IN_ATTENTION" },
+                    label = { Text("En atención") }
+                )
+                FilterChip(
+                    selected = quickStatusFilter == "CLOSED",
+                    onClick = { quickStatusFilter = "CLOSED" },
+                    label = { Text("Cerradas") }
+                )
+            }
             OrdersInboxContent(
-                uiState = uiState,
+                uiState = uiState.copy(orders = quickFilteredOrders),
                 onEvent = onEvent
             )
         }

@@ -8,7 +8,8 @@ import co.com.coexito.bupas.core.designsystem.components.encodeSignatureStrokesB
 import co.com.coexito.bupas.data.local.InMemoryFieldCollectionLocalDataSource
 import co.com.coexito.bupas.data.remote.FakeOrderApiService
 import co.com.coexito.bupas.data.remote.api.OrderApiService
-import co.com.coexito.bupas.data.remote.dto.AssignedOrdersResponseDto
+import co.com.coexito.bupas.data.remote.dto.BackendOrderDetailDto
+import co.com.coexito.bupas.data.remote.dto.BackendPagedResponseDto
 import co.com.coexito.bupas.data.remote.dto.OrderDto
 import co.com.coexito.bupas.data.remote.dto.PrecioArticuloBupasDto
 import co.com.coexito.bupas.data.remote.dto.SaveFieldCollectionRequestDto
@@ -562,16 +563,27 @@ private class SpyOfflineOrderApiService(
     override suspend fun getAssignedOrders(
         startDate: String?,
         endDate: String?,
-        status: String?,
-        clientQuery: String?,
-        numeroSolicitud: String?,
-        identificadorOm: String?
-    ): AssignedOrdersResponseDto {
+        fieldStatus: String?,
+        city: String?,
+        driverDocument: String?,
+        search: String?,
+        page: Int,
+        size: Int
+    ): BackendPagedResponseDto<BackendOrderDetailDto> {
         if (isOffline) throw IOException("Sin conexión móvil")
-        return delegate.getAssignedOrders(startDate, endDate, status, clientQuery, numeroSolicitud, identificadorOm)
+        return delegate.getAssignedOrders(
+            startDate = startDate,
+            endDate = endDate,
+            fieldStatus = fieldStatus,
+            city = city,
+            driverDocument = driverDocument,
+            search = search,
+            page = page,
+            size = size
+        )
     }
 
-    override suspend fun getOrderBySolicitud(solicitudId: String): OrderDto {
+    override suspend fun getOrderBySolicitud(solicitudId: String): BackendOrderDetailDto {
         if (isOffline) throw IOException("Sin conexión móvil")
         return delegate.getOrderBySolicitud(solicitudId)
     }
@@ -588,5 +600,10 @@ private class SpyOfflineOrderApiService(
         if (isOffline) throw IOException("Sin conexión móvil")
         saveCallCount++
         return delegate.saveFieldCollection(solicitudId, request)
+    }
+
+    override suspend fun retryActaContingency(solicitudId: String): OrderDto {
+        if (isOffline) throw IOException("Sin conexión móvil")
+        return delegate.retryActaContingency(solicitudId)
     }
 }

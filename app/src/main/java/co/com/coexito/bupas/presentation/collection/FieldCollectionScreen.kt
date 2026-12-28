@@ -84,10 +84,11 @@ fun FieldCollectionScreen(
                     message = uiState.errorMessage,
                     onRetry = { onEvent(FieldCollectionUiEvent.OnRetry) }
                 )
-                uiState.order != null -> FieldCollectionContent(
+                uiState.order != null -> FieldCollectionV2Content(
                     uiState = uiState,
                     onEvent = onEvent,
-                    onNavigateToActa = onNavigateToActa
+                    onNavigateToActa = onNavigateToActa,
+                    onBackClick = onBackClick
                 )
             }
         }

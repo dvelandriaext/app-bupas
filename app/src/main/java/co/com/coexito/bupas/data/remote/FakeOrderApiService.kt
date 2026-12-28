@@ -3,12 +3,14 @@ package co.com.coexito.bupas.data.remote
 import co.com.coexito.bupas.data.remote.api.OrderApiService
 import co.com.coexito.bupas.data.remote.dto.ArticuloBupasDto
 import co.com.coexito.bupas.data.remote.dto.ArticuloCantidadDto
-import co.com.coexito.bupas.data.remote.dto.AssignedOrdersResponseDto
+import co.com.coexito.bupas.data.remote.dto.BackendOrderDetailDto
+import co.com.coexito.bupas.data.remote.dto.BackendPagedResponseDto
 import co.com.coexito.bupas.data.remote.dto.OrderDto
 import co.com.coexito.bupas.data.remote.dto.PrecioArticuloBupasDto
 import co.com.coexito.bupas.data.remote.dto.SaveFieldCollectionRequestDto
 import co.com.coexito.bupas.data.remote.dto.TerceroProvenienteDto
 import co.com.coexito.bupas.data.remote.mapper.parseOrdenStatus
+import co.com.coexito.bupas.data.remote.mapper.toBackendDetailDto
 import co.com.coexito.bupas.domain.model.EstadoEnvioActa
 import co.com.coexito.bupas.domain.model.EstadoGeneracionActa
 import co.com.coexito.bupas.domain.model.OrdenStatus
@@ -31,34 +33,50 @@ class FakeOrderApiService(
     override suspend fun getAssignedOrders(
         startDate: String?,
         endDate: String?,
-        status: String?,
-        clientQuery: String?,
-        numeroSolicitud: String?,
-        identificadorOm: String?
-    ): AssignedOrdersResponseDto {
+        fieldStatus: String?,
+        city: String?,
+        driverDocument: String?,
+        search: String?,
+        page: Int,
+        size: Int
+    ): BackendPagedResponseDto<BackendOrderDetailDto> {
         simulateNetworkAccess()
 
         val filtered = ordersCatalog
             .filter { order ->
                 matchesDateRange(order.fechaRecoleccion, startDate, endDate) &&
-                    matchesStatus(order.estado, status) &&
-                    matchesClient(order, clientQuery) &&
-                    matchesContains(order.numeroSolicitud, numeroSolicitud) &&
-                    matchesContains(order.identificadorOm, identificadorOm)
+                    matchesStatus(order.estado, fieldStatus) &&
+                    matchesContains(order.ciudad, city) &&
+                    matchesContains(order.conductorCedula, driverDocument) &&
+                    matchesSearch(order, search)
             }
             .sortedByDescending { it.fechaRecoleccion }
+            .map { it.toBackendDetailDto() }
 
-        return AssignedOrdersResponseDto(
-            orders = filtered,
-            totalCount = ordersCatalog.size
+        val safePage = page.coerceAtLeast(0)
+        val safeSize = size.coerceAtLeast(1)
+        val fromIndex = (safePage * safeSize).coerceAtMost(filtered.size)
+        val toIndex = (fromIndex + safeSize).coerceAtMost(filtered.size)
+        val pageContent = filtered.subList(fromIndex, toIndex)
+        val totalPages = if (filtered.isEmpty()) 0 else ((filtered.size + safeSize - 1) / safeSize)
+
+        return BackendPagedResponseDto(
+            content = pageContent,
+            page = safePage,
+            size = safeSize,
+            totalElements = ordersCatalog.size.toLong(),
+            totalPages = totalPages,
+            first = safePage == 0,
+            last = toIndex >= filtered.size
         )
     }
 
-    override suspend fun getOrderBySolicitud(solicitudId: String): OrderDto {
+    override suspend fun getOrderBySolicitud(solicitudId: String): BackendOrderDetailDto {
         simulateNetworkAccess()
-        return ordersCatalog.firstOrNull {
+        val found = ordersCatalog.firstOrNull {
             it.numeroSolicitud.equals(solicitudId, ignoreCase = true)
         } ?: throw NoSuchElementException("No se encontró la orden $solicitudId")
+        return found.toBackendDetailDto()
     }
 
     override suspend fun getClientPriceList(nitCliente: String): List<PrecioArticuloBupasDto> {
@@ -263,10 +281,12 @@ class FakeOrderApiService(
         return orderStatus.equals(statusFilter, ignoreCase = true)
     }
 
-    private fun matchesClient(order: OrderDto, clientQuery: String?): Boolean {
-        if (clientQuery.isNullOrBlank()) return true
-        val query = clientQuery.trim()
-        return order.razonSocialCliente.contains(query, ignoreCase = true) ||
+    private fun matchesSearch(order: OrderDto, search: String?): Boolean {
+        if (search.isNullOrBlank()) return true
+        val query = search.trim()
+        return order.numeroSolicitud.contains(query, ignoreCase = true) ||
+            order.identificadorOm.contains(query, ignoreCase = true) ||
+            order.razonSocialCliente.contains(query, ignoreCase = true) ||
             order.nitCliente.contains(query, ignoreCase = true)
     }
 
