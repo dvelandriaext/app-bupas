@@ -2,16 +2,25 @@ package co.com.coexito.bupas.core.di
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.RoomDatabase
 import co.com.coexito.bupas.core.common.SystemTimeProvider
 import co.com.coexito.bupas.core.common.TimeProvider
 import co.com.coexito.bupas.core.config.EnvironmentConfig
+import co.com.coexito.bupas.core.network.HttpTraceMonitor
 import co.com.coexito.bupas.data.local.BupasDatabase
 import co.com.coexito.bupas.data.local.FieldCollectionDraftDao
 import co.com.coexito.bupas.data.local.FieldCollectionLocalDataSource
 import co.com.coexito.bupas.data.local.RoomFieldCollectionLocalDataSource
+import co.com.coexito.bupas.data.local.outbox.QueuedPickupOrderDao
 import co.com.coexito.bupas.data.remote.FakeOrderApiService
+import co.com.coexito.bupas.data.remote.FakeOrderCreationApiService
 import co.com.coexito.bupas.data.remote.api.OrderApiService
+import co.com.coexito.bupas.data.remote.api.OrderCreationApiService
+import co.com.coexito.bupas.data.repository.OrderCreationRepositoryImpl
 import co.com.coexito.bupas.data.repository.OrderRepositoryImpl
+import co.com.coexito.bupas.data.repository.RoomOrderCreationOutboxRepository
+import co.com.coexito.bupas.domain.repository.OrderCreationOutboxRepository
+import co.com.coexito.bupas.domain.repository.OrderCreationRepository
 import co.com.coexito.bupas.domain.repository.OrderRepository
 import dagger.Binds
 import dagger.Module
@@ -31,6 +40,18 @@ abstract class OrderModule {
     abstract fun bindOrderRepository(
         impl: OrderRepositoryImpl
     ): OrderRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindOrderCreationRepository(
+        impl: OrderCreationRepositoryImpl
+    ): OrderCreationRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindOrderCreationOutboxRepository(
+        impl: RoomOrderCreationOutboxRepository
+    ): OrderCreationOutboxRepository
 
     @Binds
     @Singleton
@@ -60,6 +81,20 @@ abstract class OrderModule {
 
         @Provides
         @Singleton
+        fun provideOrderCreationApiService(
+            environmentConfig: EnvironmentConfig,
+            retrofit: Retrofit,
+            traceMonitor: HttpTraceMonitor
+        ): OrderCreationApiService {
+            return if (environmentConfig.useFakeData) {
+                FakeOrderCreationApiService(traceMonitor = traceMonitor)
+            } else {
+                retrofit.create(OrderCreationApiService::class.java)
+            }
+        }
+
+        @Provides
+        @Singleton
         fun provideBupasDatabase(
             @ApplicationContext context: Context
         ): BupasDatabase {
@@ -68,6 +103,7 @@ abstract class OrderModule {
                 BupasDatabase::class.java,
                 BupasDatabase.DATABASE_NAME
             )
+                .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
                 .addMigrations(*BupasDatabase.MIGRATIONS)
                 .build()
         }
@@ -77,5 +113,11 @@ abstract class OrderModule {
         fun provideFieldCollectionDraftDao(
             database: BupasDatabase
         ): FieldCollectionDraftDao = database.fieldCollectionDraftDao()
+
+        @Provides
+        @Singleton
+        fun provideQueuedPickupOrderDao(
+            database: BupasDatabase
+        ): QueuedPickupOrderDao = database.queuedPickupOrderDao()
     }
 }
