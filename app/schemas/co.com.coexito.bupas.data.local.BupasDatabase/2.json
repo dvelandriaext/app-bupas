@@ -1,0 +1,1307 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "cb0466df700d35f6bc7534a39ca9c0e2",
+    "entities": [
+      {
+        "tableName": "cached_orders",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`numeroSolicitud` TEXT NOT NULL, `orderJson` TEXT NOT NULL, `updatedAtEpochMs` INTEGER NOT NULL, `fechaRecoleccion` TEXT NOT NULL, `estado` TEXT NOT NULL, `nitCliente` TEXT NOT NULL, `syncGenerationId` TEXT NOT NULL, PRIMARY KEY(`numeroSolicitud`))",
+        "fields": [
+          {
+            "fieldPath": "numeroSolicitud",
+            "columnName": "numeroSolicitud",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "orderJson",
+            "columnName": "orderJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtEpochMs",
+            "columnName": "updatedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaRecoleccion",
+            "columnName": "fechaRecoleccion",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nitCliente",
+            "columnName": "nitCliente",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncGenerationId",
+            "columnName": "syncGenerationId",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "numeroSolicitud"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_cached_orders_fechaRecoleccion",
+            "unique": false,
+            "columnNames": [
+              "fechaRecoleccion"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cached_orders_fechaRecoleccion` ON `${TABLE_NAME}` (`fechaRecoleccion`)"
+          },
+          {
+            "name": "index_cached_orders_estado",
+            "unique": false,
+            "columnNames": [
+              "estado"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cached_orders_estado` ON `${TABLE_NAME}` (`estado`)"
+          },
+          {
+            "name": "index_cached_orders_nitCliente",
+            "unique": false,
+            "columnNames": [
+              "nitCliente"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cached_orders_nitCliente` ON `${TABLE_NAME}` (`nitCliente`)"
+          },
+          {
+            "name": "index_cached_orders_syncGenerationId",
+            "unique": false,
+            "columnNames": [
+              "syncGenerationId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cached_orders_syncGenerationId` ON `${TABLE_NAME}` (`syncGenerationId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "field_collection_drafts",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`numeroSolicitud` TEXT NOT NULL, `draftJson` TEXT NOT NULL, `pendingSync` INTEGER NOT NULL, `updatedAtEpochMs` INTEGER NOT NULL, PRIMARY KEY(`numeroSolicitud`))",
+        "fields": [
+          {
+            "fieldPath": "numeroSolicitud",
+            "columnName": "numeroSolicitud",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "draftJson",
+            "columnName": "draftJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pendingSync",
+            "columnName": "pendingSync",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtEpochMs",
+            "columnName": "updatedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "numeroSolicitud"
+          ]
+        }
+      },
+      {
+        "tableName": "cached_client_price_lists",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`nitCliente` TEXT NOT NULL, `priceListJson` TEXT NOT NULL, `updatedAtEpochMs` INTEGER NOT NULL, PRIMARY KEY(`nitCliente`))",
+        "fields": [
+          {
+            "fieldPath": "nitCliente",
+            "columnName": "nitCliente",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "priceListJson",
+            "columnName": "priceListJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtEpochMs",
+            "columnName": "updatedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "nitCliente"
+          ]
+        }
+      },
+      {
+        "tableName": "sync_resource_state",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ownerUsername` TEXT NOT NULL, `resourceName` TEXT NOT NULL, `status` TEXT NOT NULL, `manifestGeneratedAt` TEXT NOT NULL, `syncGenerationId` TEXT NOT NULL, `lastCompletedPage` INTEGER NOT NULL, `totalPages` INTEGER NOT NULL, `totalElements` INTEGER NOT NULL, `syncedItems` INTEGER NOT NULL, `lastSyncedAtEpochMs` INTEGER NOT NULL, `errorMessage` TEXT, PRIMARY KEY(`ownerUsername`, `resourceName`))",
+        "fields": [
+          {
+            "fieldPath": "ownerUsername",
+            "columnName": "ownerUsername",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "resourceName",
+            "columnName": "resourceName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "manifestGeneratedAt",
+            "columnName": "manifestGeneratedAt",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncGenerationId",
+            "columnName": "syncGenerationId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastCompletedPage",
+            "columnName": "lastCompletedPage",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalPages",
+            "columnName": "totalPages",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalElements",
+            "columnName": "totalElements",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncedItems",
+            "columnName": "syncedItems",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSyncedAtEpochMs",
+            "columnName": "lastSyncedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "errorMessage",
+            "columnName": "errorMessage",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "ownerUsername",
+            "resourceName"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_sync_resource_state_ownerUsername",
+            "unique": false,
+            "columnNames": [
+              "ownerUsername"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_resource_state_ownerUsername` ON `${TABLE_NAME}` (`ownerUsername`)"
+          },
+          {
+            "name": "index_sync_resource_state_status",
+            "unique": false,
+            "columnNames": [
+              "status"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_resource_state_status` ON `${TABLE_NAME}` (`status`)"
+          }
+        ]
+      },
+      {
+        "tableName": "sync_branches",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `code` TEXT NOT NULL, `branchName` TEXT NOT NULL, `organizationCode` TEXT NOT NULL, `regionalCode` TEXT NOT NULL, `cityCode` TEXT NOT NULL, `subInventory` TEXT NOT NULL, `branchType` TEXT NOT NULL, `status` TEXT NOT NULL, `syncGenerationId` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "code",
+            "columnName": "code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "branchName",
+            "columnName": "branchName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "organizationCode",
+            "columnName": "organizationCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "regionalCode",
+            "columnName": "regionalCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cityCode",
+            "columnName": "cityCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "subInventory",
+            "columnName": "subInventory",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "branchType",
+            "columnName": "branchType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncGenerationId",
+            "columnName": "syncGenerationId",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_sync_branches_code",
+            "unique": false,
+            "columnNames": [
+              "code"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_branches_code` ON `${TABLE_NAME}` (`code`)"
+          },
+          {
+            "name": "index_sync_branches_branchName",
+            "unique": false,
+            "columnNames": [
+              "branchName"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_branches_branchName` ON `${TABLE_NAME}` (`branchName`)"
+          },
+          {
+            "name": "index_sync_branches_syncGenerationId",
+            "unique": false,
+            "columnNames": [
+              "syncGenerationId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_branches_syncGenerationId` ON `${TABLE_NAME}` (`syncGenerationId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "sync_classification_types",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`classificationTypeId` INTEGER NOT NULL, `code` TEXT NOT NULL, `name` TEXT NOT NULL, `description` TEXT NOT NULL, `actaPrefix` TEXT NOT NULL, `defaultForRole` INTEGER NOT NULL, `allowChange` INTEGER NOT NULL, `changeInfoMessage` TEXT, `syncGenerationId` TEXT NOT NULL, PRIMARY KEY(`classificationTypeId`))",
+        "fields": [
+          {
+            "fieldPath": "classificationTypeId",
+            "columnName": "classificationTypeId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "code",
+            "columnName": "code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "actaPrefix",
+            "columnName": "actaPrefix",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "defaultForRole",
+            "columnName": "defaultForRole",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "allowChange",
+            "columnName": "allowChange",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "changeInfoMessage",
+            "columnName": "changeInfoMessage",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "syncGenerationId",
+            "columnName": "syncGenerationId",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "classificationTypeId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_sync_classification_types_defaultForRole",
+            "unique": false,
+            "columnNames": [
+              "defaultForRole"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_classification_types_defaultForRole` ON `${TABLE_NAME}` (`defaultForRole`)"
+          },
+          {
+            "name": "index_sync_classification_types_code",
+            "unique": false,
+            "columnNames": [
+              "code"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_classification_types_code` ON `${TABLE_NAME}` (`code`)"
+          },
+          {
+            "name": "index_sync_classification_types_syncGenerationId",
+            "unique": false,
+            "columnNames": [
+              "syncGenerationId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_classification_types_syncGenerationId` ON `${TABLE_NAME}` (`syncGenerationId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "sync_order_types",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`orderTypeOmId` INTEGER NOT NULL, `code` TEXT NOT NULL, `description` TEXT NOT NULL, `syncGenerationId` TEXT NOT NULL, PRIMARY KEY(`orderTypeOmId`))",
+        "fields": [
+          {
+            "fieldPath": "orderTypeOmId",
+            "columnName": "orderTypeOmId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "code",
+            "columnName": "code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncGenerationId",
+            "columnName": "syncGenerationId",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "orderTypeOmId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_sync_order_types_code",
+            "unique": false,
+            "columnNames": [
+              "code"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_order_types_code` ON `${TABLE_NAME}` (`code`)"
+          },
+          {
+            "name": "index_sync_order_types_syncGenerationId",
+            "unique": false,
+            "columnNames": [
+              "syncGenerationId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_order_types_syncGenerationId` ON `${TABLE_NAME}` (`syncGenerationId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "sync_devolution_types",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`devolutionTypeId` INTEGER NOT NULL, `code` TEXT NOT NULL, `description` TEXT NOT NULL, `syncGenerationId` TEXT NOT NULL, PRIMARY KEY(`devolutionTypeId`))",
+        "fields": [
+          {
+            "fieldPath": "devolutionTypeId",
+            "columnName": "devolutionTypeId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "code",
+            "columnName": "code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncGenerationId",
+            "columnName": "syncGenerationId",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "devolutionTypeId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_sync_devolution_types_code",
+            "unique": false,
+            "columnNames": [
+              "code"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_devolution_types_code` ON `${TABLE_NAME}` (`code`)"
+          },
+          {
+            "name": "index_sync_devolution_types_syncGenerationId",
+            "unique": false,
+            "columnNames": [
+              "syncGenerationId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_devolution_types_syncGenerationId` ON `${TABLE_NAME}` (`syncGenerationId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "sync_customers",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`clientId` INTEGER NOT NULL, `nit` TEXT NOT NULL, `businessName` TEXT NOT NULL, `partySiteName` TEXT NOT NULL, `customerLabel` TEXT NOT NULL, `facturationAccount` TEXT NOT NULL, `address` TEXT NOT NULL, `city` TEXT NOT NULL, `departament` TEXT NOT NULL, `email` TEXT NOT NULL, `sellerId` INTEGER, `sellerCode` TEXT NOT NULL, `sellerName` TEXT NOT NULL, `priceListId` INTEGER, `priceListDescription` TEXT NOT NULL, `specialPrice` TEXT NOT NULL, `initialCediId` INTEGER, `syncGenerationId` TEXT NOT NULL, PRIMARY KEY(`clientId`))",
+        "fields": [
+          {
+            "fieldPath": "clientId",
+            "columnName": "clientId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nit",
+            "columnName": "nit",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "businessName",
+            "columnName": "businessName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "partySiteName",
+            "columnName": "partySiteName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "customerLabel",
+            "columnName": "customerLabel",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "facturationAccount",
+            "columnName": "facturationAccount",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "address",
+            "columnName": "address",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "city",
+            "columnName": "city",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "departament",
+            "columnName": "departament",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "email",
+            "columnName": "email",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sellerId",
+            "columnName": "sellerId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sellerCode",
+            "columnName": "sellerCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sellerName",
+            "columnName": "sellerName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "priceListId",
+            "columnName": "priceListId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "priceListDescription",
+            "columnName": "priceListDescription",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "specialPrice",
+            "columnName": "specialPrice",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "initialCediId",
+            "columnName": "initialCediId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "syncGenerationId",
+            "columnName": "syncGenerationId",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "clientId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_sync_customers_nit",
+            "unique": false,
+            "columnNames": [
+              "nit"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_customers_nit` ON `${TABLE_NAME}` (`nit`)"
+          },
+          {
+            "name": "index_sync_customers_businessName",
+            "unique": false,
+            "columnNames": [
+              "businessName"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_customers_businessName` ON `${TABLE_NAME}` (`businessName`)"
+          },
+          {
+            "name": "index_sync_customers_priceListId",
+            "unique": false,
+            "columnNames": [
+              "priceListId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_customers_priceListId` ON `${TABLE_NAME}` (`priceListId`)"
+          },
+          {
+            "name": "index_sync_customers_sellerId",
+            "unique": false,
+            "columnNames": [
+              "sellerId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_customers_sellerId` ON `${TABLE_NAME}` (`sellerId`)"
+          },
+          {
+            "name": "index_sync_customers_syncGenerationId",
+            "unique": false,
+            "columnNames": [
+              "syncGenerationId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_customers_syncGenerationId` ON `${TABLE_NAME}` (`syncGenerationId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "sync_customer_sellers",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`customerNit` TEXT NOT NULL, `sellerId` INTEGER NOT NULL, `sellerCode` TEXT NOT NULL, `sellerName` TEXT NOT NULL, `email` TEXT NOT NULL, `branchCode` TEXT NOT NULL, `branchName` TEXT NOT NULL, `syncGenerationId` TEXT NOT NULL, PRIMARY KEY(`customerNit`, `sellerId`))",
+        "fields": [
+          {
+            "fieldPath": "customerNit",
+            "columnName": "customerNit",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sellerId",
+            "columnName": "sellerId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sellerCode",
+            "columnName": "sellerCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sellerName",
+            "columnName": "sellerName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "email",
+            "columnName": "email",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "branchCode",
+            "columnName": "branchCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "branchName",
+            "columnName": "branchName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncGenerationId",
+            "columnName": "syncGenerationId",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "customerNit",
+            "sellerId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_sync_customer_sellers_customerNit",
+            "unique": false,
+            "columnNames": [
+              "customerNit"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_customer_sellers_customerNit` ON `${TABLE_NAME}` (`customerNit`)"
+          },
+          {
+            "name": "index_sync_customer_sellers_sellerId",
+            "unique": false,
+            "columnNames": [
+              "sellerId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_customer_sellers_sellerId` ON `${TABLE_NAME}` (`sellerId`)"
+          },
+          {
+            "name": "index_sync_customer_sellers_syncGenerationId",
+            "unique": false,
+            "columnNames": [
+              "syncGenerationId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_customer_sellers_syncGenerationId` ON `${TABLE_NAME}` (`syncGenerationId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "sync_pickup_addresses",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`addressKey` TEXT NOT NULL, `customerErpId` INTEGER, `bupasAddressId` INTEGER, `addressSource` TEXT NOT NULL, `nit` TEXT NOT NULL, `businessName` TEXT NOT NULL, `departmentId` INTEGER, `departmentName` TEXT NOT NULL, `cityId` INTEGER, `cityName` TEXT NOT NULL, `address` TEXT NOT NULL, `billingAccount` TEXT NOT NULL, `primaryEmail` TEXT NOT NULL, `alternateEmail` TEXT, `cediId` INTEGER, `cediCode` TEXT NOT NULL, `cediName` TEXT NOT NULL, `customerBranchId` INTEGER, `customerBranchCode` TEXT NOT NULL, `latitude` TEXT, `longitude` TEXT, `locationObservations` TEXT, `syncStatus` TEXT, `pendingSync` INTEGER NOT NULL, `syncMessage` TEXT, `syncGenerationId` TEXT NOT NULL, PRIMARY KEY(`addressKey`))",
+        "fields": [
+          {
+            "fieldPath": "addressKey",
+            "columnName": "addressKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "customerErpId",
+            "columnName": "customerErpId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bupasAddressId",
+            "columnName": "bupasAddressId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "addressSource",
+            "columnName": "addressSource",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nit",
+            "columnName": "nit",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "businessName",
+            "columnName": "businessName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "departmentId",
+            "columnName": "departmentId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "departmentName",
+            "columnName": "departmentName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cityId",
+            "columnName": "cityId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cityName",
+            "columnName": "cityName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "address",
+            "columnName": "address",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "billingAccount",
+            "columnName": "billingAccount",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "primaryEmail",
+            "columnName": "primaryEmail",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "alternateEmail",
+            "columnName": "alternateEmail",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "cediId",
+            "columnName": "cediId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cediCode",
+            "columnName": "cediCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cediName",
+            "columnName": "cediName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "customerBranchId",
+            "columnName": "customerBranchId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "customerBranchCode",
+            "columnName": "customerBranchCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "latitude",
+            "columnName": "latitude",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "longitude",
+            "columnName": "longitude",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "locationObservations",
+            "columnName": "locationObservations",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "syncStatus",
+            "columnName": "syncStatus",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pendingSync",
+            "columnName": "pendingSync",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncMessage",
+            "columnName": "syncMessage",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "syncGenerationId",
+            "columnName": "syncGenerationId",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "addressKey"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_sync_pickup_addresses_nit",
+            "unique": false,
+            "columnNames": [
+              "nit"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_pickup_addresses_nit` ON `${TABLE_NAME}` (`nit`)"
+          },
+          {
+            "name": "index_sync_pickup_addresses_customerErpId",
+            "unique": false,
+            "columnNames": [
+              "customerErpId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_pickup_addresses_customerErpId` ON `${TABLE_NAME}` (`customerErpId`)"
+          },
+          {
+            "name": "index_sync_pickup_addresses_cityName",
+            "unique": false,
+            "columnNames": [
+              "cityName"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_pickup_addresses_cityName` ON `${TABLE_NAME}` (`cityName`)"
+          },
+          {
+            "name": "index_sync_pickup_addresses_syncGenerationId",
+            "unique": false,
+            "columnNames": [
+              "syncGenerationId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_pickup_addresses_syncGenerationId` ON `${TABLE_NAME}` (`syncGenerationId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "sync_price_lists",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `description` TEXT NOT NULL, `specialPrice` TEXT NOT NULL, `status` TEXT NOT NULL, `syncGenerationId` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "specialPrice",
+            "columnName": "specialPrice",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncGenerationId",
+            "columnName": "syncGenerationId",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_sync_price_lists_specialPrice",
+            "unique": false,
+            "columnNames": [
+              "specialPrice"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_price_lists_specialPrice` ON `${TABLE_NAME}` (`specialPrice`)"
+          },
+          {
+            "name": "index_sync_price_lists_syncGenerationId",
+            "unique": false,
+            "columnNames": [
+              "syncGenerationId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_price_lists_syncGenerationId` ON `${TABLE_NAME}` (`syncGenerationId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "sync_references",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`referenceId` INTEGER NOT NULL, `referenceCode` TEXT NOT NULL, `description` TEXT NOT NULL, `unitMeasure` TEXT NOT NULL, `bupasType` TEXT NOT NULL, `bupaModality` TEXT NOT NULL, `bupasGroup` TEXT NOT NULL, `initialQuantity` INTEGER NOT NULL, `unitWeight` REAL NOT NULL, `unitPurchaseValue` REAL, `imageUrl` TEXT, `syncGenerationId` TEXT NOT NULL, PRIMARY KEY(`referenceId`))",
+        "fields": [
+          {
+            "fieldPath": "referenceId",
+            "columnName": "referenceId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "referenceCode",
+            "columnName": "referenceCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unitMeasure",
+            "columnName": "unitMeasure",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bupasType",
+            "columnName": "bupasType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bupaModality",
+            "columnName": "bupaModality",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bupasGroup",
+            "columnName": "bupasGroup",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "initialQuantity",
+            "columnName": "initialQuantity",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unitWeight",
+            "columnName": "unitWeight",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unitPurchaseValue",
+            "columnName": "unitPurchaseValue",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "imageUrl",
+            "columnName": "imageUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "syncGenerationId",
+            "columnName": "syncGenerationId",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "referenceId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_sync_references_referenceCode",
+            "unique": false,
+            "columnNames": [
+              "referenceCode"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_references_referenceCode` ON `${TABLE_NAME}` (`referenceCode`)"
+          },
+          {
+            "name": "index_sync_references_bupasGroup",
+            "unique": false,
+            "columnNames": [
+              "bupasGroup"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_references_bupasGroup` ON `${TABLE_NAME}` (`bupasGroup`)"
+          },
+          {
+            "name": "index_sync_references_description",
+            "unique": false,
+            "columnNames": [
+              "description"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_references_description` ON `${TABLE_NAME}` (`description`)"
+          },
+          {
+            "name": "index_sync_references_syncGenerationId",
+            "unique": false,
+            "columnNames": [
+              "syncGenerationId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_references_syncGenerationId` ON `${TABLE_NAME}` (`syncGenerationId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "sync_reference_price_lists",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `referenceId` INTEGER NOT NULL, `referenceCode` TEXT NOT NULL, `referenceDescription` TEXT NOT NULL, `priceListId` INTEGER NOT NULL, `priceListDescription` TEXT NOT NULL, `price` REAL NOT NULL, `previousPrice` REAL, `status` TEXT NOT NULL, `syncGenerationId` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "referenceId",
+            "columnName": "referenceId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "referenceCode",
+            "columnName": "referenceCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "referenceDescription",
+            "columnName": "referenceDescription",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "priceListId",
+            "columnName": "priceListId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "priceListDescription",
+            "columnName": "priceListDescription",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "price",
+            "columnName": "price",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "previousPrice",
+            "columnName": "previousPrice",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncGenerationId",
+            "columnName": "syncGenerationId",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_sync_reference_price_lists_priceListId_referenceId",
+            "unique": false,
+            "columnNames": [
+              "priceListId",
+              "referenceId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_reference_price_lists_priceListId_referenceId` ON `${TABLE_NAME}` (`priceListId`, `referenceId`)"
+          },
+          {
+            "name": "index_sync_reference_price_lists_referenceCode",
+            "unique": false,
+            "columnNames": [
+              "referenceCode"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_reference_price_lists_referenceCode` ON `${TABLE_NAME}` (`referenceCode`)"
+          },
+          {
+            "name": "index_sync_reference_price_lists_syncGenerationId",
+            "unique": false,
+            "columnNames": [
+              "syncGenerationId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_reference_price_lists_syncGenerationId` ON `${TABLE_NAME}` (`syncGenerationId`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'cb0466df700d35f6bc7534a39ca9c0e2')"
+    ]
+  }
+}
