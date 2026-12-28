@@ -3,9 +3,13 @@ package co.com.coexito.bupas.core.navigation
 import android.net.Uri
 
 sealed class BupasDestination(val route: String) {
+    data object Splash : BupasDestination("splash")
     data object Login : BupasDestination("login")
     data object RecoverPassword : BupasDestination("recover_password")
+    data object MainShell : BupasDestination("main_shell")
     data object OrdersInbox : BupasDestination("orders_inbox")
+    data object SyncCenter : BupasDestination("sync_center")
+    data object CreateOrder : BupasDestination("create_order")
     data object OrderDetail : BupasDestination(ORDER_DETAIL_ROUTE) {
         fun createRoute(numeroSolicitud: String): String =
             "order_detail/${Uri.encode(numeroSolicitud)}"
@@ -25,6 +29,7 @@ sealed class BupasDestination(val route: String) {
         private const val ACTA_CERTIFICATE_ROUTE = "acta_certificate/{numeroSolicitud}"
 
         private val publicRoutes: Set<String> = setOf(
+            "splash",
             "login",
             "recover_password"
         )

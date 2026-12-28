@@ -11,14 +11,23 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import co.com.coexito.bupas.core.designsystem.theme.ThemeMode
+import co.com.coexito.bupas.domain.model.BupasUserRole
 import co.com.coexito.bupas.presentation.auth.LoginRoute
 import co.com.coexito.bupas.presentation.auth.RecoverPasswordRoute
 import co.com.coexito.bupas.presentation.auth.SessionGuardState
 import co.com.coexito.bupas.presentation.auth.SessionViewModel
+import co.com.coexito.bupas.presentation.auth.SplashRoute
 import co.com.coexito.bupas.presentation.certificate.ActaRespelRoute
 import co.com.coexito.bupas.presentation.collection.FieldCollectionRoute
+import co.com.coexito.bupas.presentation.home.MainShellRoute
+import co.com.coexito.bupas.presentation.orders.CreateOrderWizardRoute
 import co.com.coexito.bupas.presentation.orders.OrderDetailRoute
+import co.com.coexito.bupas.presentation.orders.OrderQueryRoute
 import co.com.coexito.bupas.presentation.orders.OrdersInboxRoute
+import co.com.coexito.bupas.presentation.orders.OrdersInboxUiEvent
+import co.com.coexito.bupas.presentation.orders.OrdersInboxViewModel
+import co.com.coexito.bupas.presentation.sync.SyncCenterScreen
+import co.com.coexito.bupas.presentation.sync.SyncStatusViewModel
 
 @Composable
 fun BupasNavHost(
@@ -36,21 +45,123 @@ fun BupasNavHost(
 
     NavHost(
         navController = navController,
-        startDestination = BupasDestination.Login.route,
+        startDestination = BupasDestination.Splash.route,
         enterTransition = BupasTransitions.enterTransition,
         exitTransition = BupasTransitions.exitTransition,
         popEnterTransition = BupasTransitions.popEnterTransition,
         popExitTransition = BupasTransitions.popExitTransition
     ) {
+        composable(route = BupasDestination.Splash.route) {
+            SplashRoute(
+                sessionGuardState = sessionGuardState,
+                onNavigateToLogin = {
+                    navController.navigateClearingStack(BupasDestination.Login.route)
+                },
+                onNavigateToHome = {
+                    navController.navigateClearingStack(BupasDestination.MainShell.route)
+                }
+            )
+        }
+
         composable(route = BupasDestination.Login.route) {
             LoginRoute(
                 themeMode = themeMode,
                 onThemeModeSelected = onThemeModeSelected,
                 onLoginSuccess = {
-                    navController.navigateClearingStack(BupasDestination.OrdersInbox.route)
+                    navController.navigateClearingStack(BupasDestination.MainShell.route)
                 },
                 onNavigateToRecoverPassword = {
                     navController.navigate(BupasDestination.RecoverPassword.route) {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable(route = BupasDestination.MainShell.route) {
+            val activeSession = (sessionGuardState as? SessionGuardState.Authenticated)?.session
+            MainShellRoute(
+                session = activeSession,
+                themeMode = themeMode,
+                onThemeModeSelected = onThemeModeSelected,
+                onNavigateToDetail = { numeroSolicitud ->
+                    navController.navigate(BupasDestination.OrderDetail.createRoute(numeroSolicitud)) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToFieldCollection = { numeroSolicitud ->
+                    navController.navigate(BupasDestination.FieldCollection.createRoute(numeroSolicitud)) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToActa = { numeroSolicitud ->
+                    navController.navigate(BupasDestination.ActaCertificate.createRoute(numeroSolicitud)) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToSyncCenter = {
+                    navController.navigate(BupasDestination.SyncCenter.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToCreateOrder = {
+                    navController.navigate(BupasDestination.CreateOrder.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onSafeLogout = {
+                    sessionViewModel.performSafeLogout()
+                }
+            )
+        }
+
+        composable(route = BupasDestination.SyncCenter.route) {
+            val activeSession = (sessionGuardState as? SessionGuardState.Authenticated)?.session
+            val isDriver = activeSession?.role == BupasUserRole.CONDUCTOR
+            val ordersViewModel: OrdersInboxViewModel? = if (isDriver) hiltViewModel() else null
+            val syncStatusViewModel: SyncStatusViewModel = hiltViewModel()
+            val ordersState = ordersViewModel?.uiState?.collectAsStateWithLifecycle()?.value
+            val initialSyncState by syncStatusViewModel.syncState.collectAsStateWithLifecycle()
+            val queuedOrders by syncStatusViewModel.queuedOrders.collectAsStateWithLifecycle()
+            val isResendingQueued by syncStatusViewModel.isResendingQueuedOrders.collectAsStateWithLifecycle()
+            val queuedFeedback by syncStatusViewModel.queuedSyncFeedback.collectAsStateWithLifecycle()
+            SyncCenterScreen(
+                orders = ordersState?.orders.orEmpty(),
+                isOfflineMode = ordersState?.isOfflineMode ?: false,
+                isSyncing = (ordersState?.isSyncingPending ?: false) || isResendingQueued,
+                onSyncNowClick = {
+                    if (isDriver && ordersState?.orders?.any { it.isPendingSync } == true) {
+                        ordersViewModel?.onEvent(OrdersInboxUiEvent.OnSyncPendingClick)
+                    }
+                    if (queuedOrders.any { it.status != co.com.coexito.bupas.domain.model.QueuedOrderStatus.SENT }) {
+                        syncStatusViewModel.resendAllQueuedOrders()
+                    }
+                },
+                onOpenOrderDetail = { numeroSolicitud ->
+                    navController.navigate(BupasDestination.OrderDetail.createRoute(numeroSolicitud)) {
+                        launchSingleTop = true
+                    }
+                },
+                onBackClick = { navController.popBackStack() },
+                initialSyncState = initialSyncState,
+                queuedOrders = queuedOrders,
+                queuedSyncFeedback = queuedFeedback,
+                onRefreshCatalogsClick = { syncStatusViewModel.refreshAllCatalogs() },
+                onRetryResourceClick = { resourceName -> syncStatusViewModel.retryResource(resourceName) },
+                onResendQueuedOrderClick = { key -> syncStatusViewModel.resendQueuedOrder(key) },
+                onDeleteQueuedOrderClick = { key -> syncStatusViewModel.removeQueuedOrder(key) },
+                onDismissQueuedFeedbackClick = { syncStatusViewModel.dismissQueuedSyncFeedback() }
+            )
+        }
+
+        composable(route = BupasDestination.CreateOrder.route) {
+            val activeSession = (sessionGuardState as? SessionGuardState.Authenticated)?.session
+            CreateOrderWizardRoute(
+                cedi = activeSession?.cedi ?: "CEDIS CALI",
+                onBackClick = { navController.popBackStack() },
+                onFinished = { navController.popBackStack() },
+                onNavigateToSyncCenter = {
+                    navController.navigate(BupasDestination.SyncCenter.route) {
                         launchSingleTop = true
                     }
                 }
@@ -66,30 +177,53 @@ fun BupasNavHost(
         }
 
         composable(route = BupasDestination.OrdersInbox.route) {
-            val subtitle = when (val current = sessionGuardState) {
-                is SessionGuardState.Authenticated ->
-                    "${current.session.fullName} · ${current.session.cedi} (${current.session.role.displayName})"
-                else -> "Rol: Conductor en Campo"
+            val currentSession = (sessionGuardState as? SessionGuardState.Authenticated)?.session
+            val isDriver = currentSession == null || currentSession.role == BupasUserRole.CONDUCTOR
+            val subtitle = if (currentSession != null) {
+                "${currentSession.fullName} · ${currentSession.cedi} (${currentSession.role.displayName})"
+            } else {
+                "Rol: Conductor en Campo"
             }
 
-            OrdersInboxRoute(
-                driverSubtitle = subtitle,
-                themeMode = themeMode,
-                onThemeModeSelected = onThemeModeSelected,
-                onNavigateToDetail = { numeroSolicitud ->
-                    navController.navigate(BupasDestination.OrderDetail.createRoute(numeroSolicitud)) {
-                        launchSingleTop = true
+            if (isDriver) {
+                OrdersInboxRoute(
+                    driverSubtitle = subtitle,
+                    themeMode = themeMode,
+                    onThemeModeSelected = onThemeModeSelected,
+                    onNavigateToDetail = { numeroSolicitud ->
+                        navController.navigate(BupasDestination.OrderDetail.createRoute(numeroSolicitud)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToActa = { numeroSolicitud ->
+                        navController.navigate(BupasDestination.ActaCertificate.createRoute(numeroSolicitud)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onSafeLogout = {
+                        sessionViewModel.performSafeLogout()
                     }
-                },
-                onNavigateToActa = { numeroSolicitud ->
-                    navController.navigate(BupasDestination.ActaCertificate.createRoute(numeroSolicitud)) {
-                        launchSingleTop = true
+                )
+            } else {
+                OrderQueryRoute(
+                    userSubtitle = subtitle,
+                    themeMode = themeMode,
+                    onThemeModeSelected = onThemeModeSelected,
+                    onNavigateToDetail = { numeroSolicitud ->
+                        navController.navigate(BupasDestination.OrderDetail.createRoute(numeroSolicitud)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToActa = { numeroSolicitud ->
+                        navController.navigate(BupasDestination.ActaCertificate.createRoute(numeroSolicitud)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onSafeLogout = {
+                        sessionViewModel.performSafeLogout()
                     }
-                },
-                onSafeLogout = {
-                    sessionViewModel.performSafeLogout()
-                }
-            )
+                )
+            }
         }
 
         composable(
@@ -98,7 +232,10 @@ fun BupasNavHost(
                 navArgument("numeroSolicitud") { type = NavType.StringType }
             )
         ) {
+            val currentSession = (sessionGuardState as? SessionGuardState.Authenticated)?.session
+            val isDriver = currentSession == null || currentSession.role == BupasUserRole.CONDUCTOR
             OrderDetailRoute(
+                isDriver = isDriver,
                 onBackClick = { navController.popBackStack() },
                 onNavigateToFieldCollection = { numeroSolicitud ->
                     navController.navigate(BupasDestination.FieldCollection.createRoute(numeroSolicitud)) {

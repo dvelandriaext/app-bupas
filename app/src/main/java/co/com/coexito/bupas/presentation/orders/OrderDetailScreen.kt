@@ -1,27 +1,47 @@
 package co.com.coexito.bupas.presentation.orders
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -29,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.com.coexito.bupas.BuildConfig
 import co.com.coexito.bupas.R
 import co.com.coexito.bupas.core.config.AppEnvironment
+import co.com.coexito.bupas.core.designsystem.components.BupasErrorButton
 import co.com.coexito.bupas.core.designsystem.components.BupasPrimaryButton
 import co.com.coexito.bupas.core.designsystem.components.BupasSecondaryButton
 import co.com.coexito.bupas.core.designsystem.components.BupasSectionCard
@@ -44,6 +65,7 @@ import java.util.Locale
 @Composable
 fun OrderDetailRoute(
     onBackClick: () -> Unit,
+    isDriver: Boolean = true,
     onNavigateToFieldCollection: (String) -> Unit = {},
     onNavigateToActa: (String) -> Unit = {},
     viewModel: OrderDetailViewModel = hiltViewModel()
@@ -59,21 +81,26 @@ fun OrderDetailRoute(
     OrderDetailScreen(
         uiState = uiState,
         onBackClick = onBackClick,
+        isDriver = isDriver,
         onNavigateToFieldCollection = onNavigateToFieldCollection,
         onNavigateToActa = onNavigateToActa,
         onEvent = viewModel::onEvent
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OrderDetailScreen(
     uiState: OrderDetailUiState,
     onBackClick: () -> Unit,
     onEvent: (OrderDetailUiEvent) -> Unit,
     modifier: Modifier = Modifier,
+    isDriver: Boolean = true,
     onNavigateToFieldCollection: (String) -> Unit = {},
     onNavigateToActa: (String) -> Unit = {}
 ) {
+    var showStartAttentionSheet by remember { mutableStateOf(false) }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -85,6 +112,46 @@ fun OrderDetailScreen(
                 environmentLabel = AppEnvironment.fromRaw(BuildConfig.ENVIRONMENT).badgeLabel,
                 onBackClick = onBackClick
             )
+        },
+        bottomBar = {
+            val order = uiState.order
+            if (isDriver && order != null && uiState.canStartAttention && order.estado == OrdenStatus.ORDEN_ASIGNADA) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 3.dp,
+                    shadowElevation = 6.dp
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BupasErrorButton(
+                                text = "No recolectada",
+                                onClick = { showStartAttentionSheet = true },
+                                modifier = Modifier.weight(1f)
+                            )
+                            BupasPrimaryButton(
+                                text = "Iniciar atención",
+                                leadingIcon = Icons.Default.PlayArrow,
+                                onClick = { showStartAttentionSheet = true },
+                                modifier = Modifier.weight(1.3f)
+                            )
+                        }
+                        Text(
+                            text = "El cambio de estado requiere conexión o queda en cola.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
         }
     ) { innerPadding ->
         Box(
@@ -101,12 +168,128 @@ fun OrderDetailScreen(
                 uiState.order != null -> OrderDetailSectionsContent(
                     order = uiState.order,
                     canStartAttention = uiState.canStartAttention,
+                    isDriver = isDriver,
                     onStartAttentionClick = {
-                        onNavigateToFieldCollection(uiState.order.numeroSolicitud)
+                        if (uiState.order.estado == OrdenStatus.ORDEN_ASIGNADA) {
+                            showStartAttentionSheet = true
+                        } else {
+                            onNavigateToFieldCollection(uiState.order.numeroSolicitud)
+                        }
                     },
                     onViewActaClick = {
                         onNavigateToActa(uiState.order.numeroSolicitud)
                     }
+                )
+            }
+        }
+    }
+
+    val currentOrder = uiState.order
+    if (showStartAttentionSheet && currentOrder != null) {
+        StartAttentionModalSheet(
+            order = currentOrder,
+            onDismiss = { showStartAttentionSheet = false },
+            onContinue = {
+                showStartAttentionSheet = false
+                onNavigateToFieldCollection(currentOrder.numeroSolicitud)
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StartAttentionModalSheet(
+    order: OrdenRecoleccion,
+    onDismiss: () -> Unit,
+    onContinue: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var selectStartCollection by remember { mutableStateOf(true) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Inicia la atención",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+            )
+            Text(
+                text = "Orden #${order.numeroSolicitud} · ${order.razonSocialCliente}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            TransitionOptionCard(
+                title = "Iniciar recolección",
+                description = "La orden pasa a EN_ATENCION y se habilita el registro de cantidades.",
+                selected = selectStartCollection,
+                onClick = { selectStartCollection = true }
+            )
+            TransitionOptionCard(
+                title = "Marcar no recolectada",
+                description = "Cierra la orden sin acta; exige el detalle de la novedad.",
+                selected = !selectStartCollection,
+                onClick = { selectStartCollection = false }
+            )
+
+            BupasPrimaryButton(
+                text = "Continuar",
+                onClick = onContinue
+            )
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) {
+                Text("Cancelar")
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun TransitionOptionCard(
+    title: String,
+    description: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) MaterialTheme.colorScheme.secondary else BupasTheme.extendedColors.borderDisabled
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RadioButton(selected = selected, onClick = onClick)
+            Spacer(modifier = Modifier.width(8.dp))
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -117,6 +300,7 @@ fun OrderDetailScreen(
 private fun OrderDetailSectionsContent(
     order: OrdenRecoleccion,
     canStartAttention: Boolean,
+    isDriver: Boolean,
     onStartAttentionClick: () -> Unit,
     onViewActaClick: () -> Unit
 ) {
@@ -138,6 +322,7 @@ private fun OrderDetailSectionsContent(
             ConfirmationSection(
                 order = order,
                 canStartAttention = canStartAttention,
+                isDriver = isDriver,
                 onStartAttentionClick = onStartAttentionClick,
                 onViewActaClick = onViewActaClick
             )
@@ -260,6 +445,7 @@ private fun ProvenientesSection(order: OrdenRecoleccion) {
 private fun ConfirmationSection(
     order: OrdenRecoleccion,
     canStartAttention: Boolean,
+    isDriver: Boolean,
     onStartAttentionClick: () -> Unit,
     onViewActaClick: () -> Unit
 ) {
@@ -277,11 +463,13 @@ private fun ConfirmationSection(
             stringResource(R.string.confirmation_subtitle_generated, it)
         } ?: stringResource(R.string.confirmation_subtitle_pending)
     ) {
-        BupasPrimaryButton(
-            text = actionLabel,
-            onClick = onStartAttentionClick,
-            enabled = true
-        )
+        if (isDriver) {
+            BupasPrimaryButton(
+                text = actionLabel,
+                onClick = onStartAttentionClick,
+                enabled = true
+            )
+        }
         if (order.numeroActaGenerada != null) {
             BupasSecondaryButton(
                 text = stringResource(R.string.action_view_acta_pdf, order.numeroActaGenerada),
@@ -289,7 +477,7 @@ private fun ConfirmationSection(
                 enabled = order.canViewActaPdf
             )
         }
-        if (!canStartAttention) {
+        if (isDriver && !canStartAttention) {
             Text(
                 text = if (order.estado.isReadOnlyLocked) {
                     stringResource(R.string.order_read_only_notice, order.estado.displayName)
