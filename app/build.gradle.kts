@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -7,16 +9,33 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-val vMajor = providers.gradleProperty("BUPAS_VERSION_MAJOR").orElse("1").get()
-val vMinor = providers.gradleProperty("BUPAS_VERSION_MINOR").orElse("0").get()
-val builderTag = providers.gradleProperty("BUPAS_BUILDER_TAG").orElse("local").get()
-val useFakeData = providers.gradleProperty("BUPAS_USE_FAKE_DATA").orElse("true").get()
-val apiUrlDev = providers.gradleProperty("BUPAS_API_URL_DEV")
-    .orElse("https://apisintegraciondevoci.coexito.com.co/coe-bupas/api/").get()
-val apiUrlQa = providers.gradleProperty("BUPAS_API_URL_QA")
-    .orElse("https://apisintegraciontestoci.coexito.com.co/coe-bupas/api/").get()
-val apiUrlProd = providers.gradleProperty("BUPAS_API_URL_PROD")
-    .orElse("https://apisintegracionoci.coexito.com.co/coe-bupas/api/").get()
+val localPropertiesFile = rootProject.file("local.properties")
+val localProps = Properties().apply {
+    if (localPropertiesFile.exists()) {
+        localPropertiesFile.inputStream().use { load(it) }
+    }
+}
+
+fun resolveConfigProperty(name: String, defaultValue: String): String {
+    val cliOverride = gradle.startParameter.projectProperties[name]?.trim()?.takeIf { it.isNotEmpty() }
+    val localOverride = localProps.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }
+    val gradleProp = providers.gradleProperty(name).orNull?.trim()?.takeIf { it.isNotEmpty() }
+    return cliOverride ?: localOverride ?: gradleProp ?: defaultValue
+}
+
+val vMajor = resolveConfigProperty("BUPAS_VERSION_MAJOR", "1")
+val vMinor = resolveConfigProperty("BUPAS_VERSION_MINOR", "0")
+val builderTag = resolveConfigProperty("BUPAS_BUILDER_TAG", "local")
+val useFakeData = resolveConfigProperty("BUPAS_USE_FAKE_DATA", "false")
+val apiUrlDev = resolveConfigProperty("BUPAS_API_URL_DEV", "http://localhost:8021/api/")
+val apiUrlQa = resolveConfigProperty(
+    "BUPAS_API_URL_QA",
+    "https://apisintegraciontestoci.coexito.com.co/coe-bupas/api/"
+)
+val apiUrlProd = resolveConfigProperty(
+    "BUPAS_API_URL_PROD",
+    "https://apisintegracionoci.coexito.com.co/coe-bupas/api/"
+)
 val gitCommitBuilder = providers.exec {
     commandLine("git", "rev-list", "--count", "HEAD")
     isIgnoreExitValue = true
@@ -71,6 +90,7 @@ android {
             resValue("string", "app_name", "BUPAS")
             buildConfigField("String", "ENVIRONMENT", "\"PROD\"")
             buildConfigField("String", "API_BASE_URL", "\"$apiUrlProd\"")
+            buildConfigField("Boolean", "USE_FAKE_DATA", "false")
         }
     }
 
