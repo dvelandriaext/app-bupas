@@ -41,8 +41,8 @@ private val CoeButtonBorderWidth = 2.dp
 private val CoeButtonLetterSpacing = 0.4.sp
 
 /**
- * Botón primario estilo `coe-ui-kit` (`coe-button.btn-primary`):
- * forma pill, tipografía Bold en mayúsculas, gradiente azul Coéxito y estado deshabilitado en `#B3D1F2`.
+ * Botón primario v2 (Mockups v2):
+ * forma pill, naranja corporativo Coéxito (`#EB6909`), tipografía SemiBold y estado deshabilitado limpio.
  */
 @Composable
 fun BupasPrimaryButton(
@@ -54,54 +54,45 @@ fun BupasPrimaryButton(
     leadingIcon: ImageVector? = null
 ) {
     val isInteractive = enabled && !isLoading
-    val backgroundBrush = if (isInteractive) {
-        Brush.horizontalGradient(
-            colors = listOf(
-                BupasTheme.extendedColors.primaryGradientStart,
-                BupasTheme.extendedColors.primaryGradientEnd
-            )
-        )
+    val containerColor = if (isInteractive) {
+        MaterialTheme.colorScheme.secondary
     } else {
-        Brush.horizontalGradient(
-            colors = listOf(
-                BupasTheme.extendedColors.primaryDisabledContainer,
-                BupasTheme.extendedColors.primaryDisabledContainer
-            )
-        )
+        BupasTheme.extendedColors.primaryDisabledContainer
     }
-
-    val shadowModifier = if (isInteractive) {
-        Modifier.shadow(elevation = 4.dp, shape = CircleShape, clip = false)
+    val contentColor = if (isInteractive) {
+        MaterialTheme.colorScheme.onSecondary
     } else {
-        Modifier
+        MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     Button(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = BupasTheme.spacing.minTouchTarget)
-            .then(shadowModifier)
-            .clip(CircleShape)
-            .background(brush = backgroundBrush, shape = CircleShape),
+            .heightIn(min = BupasTheme.spacing.minTouchTarget),
         enabled = isInteractive,
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            disabledContainerColor = Color.Transparent,
-            disabledContentColor = MaterialTheme.colorScheme.onPrimary
+            containerColor = containerColor,
+            contentColor = contentColor,
+            disabledContainerColor = BupasTheme.extendedColors.primaryDisabledContainer,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        ),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 0.dp,
+            pressedElevation = 2.dp,
+            disabledElevation = 0.dp
         ),
         contentPadding = PaddingValues(
             horizontal = BupasTheme.spacing.lg,
-            vertical = 12.dp
+            vertical = 14.dp
         )
     ) {
         CoeButtonContent(
             text = text,
             isLoading = isLoading,
             leadingIcon = leadingIcon,
-            indicatorColor = MaterialTheme.colorScheme.onPrimary
+            indicatorColor = contentColor
         )
     }
 }
@@ -221,10 +212,9 @@ fun BupasTextButton(
                 Spacer(modifier = Modifier.width(BupasTheme.spacing.xs))
             }
             Text(
-                text = text.uppercase(),
+                text = text,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = CoeButtonLetterSpacing,
+                    fontWeight = FontWeight.SemiBold,
                     textDecoration = if (underlined) TextDecoration.Underline else TextDecoration.None
                 ),
                 color = contentColor
@@ -295,10 +285,10 @@ private fun CoeButtonContent(
             Spacer(modifier = Modifier.width(BupasTheme.spacing.sm))
         }
         Text(
-            text = text.uppercase(),
+            text = text,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontWeight = FontWeight.Bold,
-                letterSpacing = CoeButtonLetterSpacing
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.2.sp
             )
         )
     }

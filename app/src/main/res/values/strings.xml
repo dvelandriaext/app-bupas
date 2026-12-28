@@ -16,6 +16,7 @@
 
     <!-- Accesibilidad -->
     <string name="cd_back">Volver</string>
+    <string name="cd_refresh_orders">Actualizar órdenes asignadas</string>
     <string name="cd_theme_settings">Configurar apariencia</string>
     <string name="cd_safe_logout">Salida segura</string>
     <string name="cd_theme_system">Tema del sistema</string>

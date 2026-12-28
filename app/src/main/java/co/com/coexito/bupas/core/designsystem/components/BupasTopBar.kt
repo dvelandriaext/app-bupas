@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,6 +32,7 @@ fun BupasTopBar(
     subtitle: String? = null,
     environmentLabel: String? = null,
     onBackClick: (() -> Unit)? = null,
+    onRefreshClick: (() -> Unit)? = null,
     onThemeSettingsClick: (() -> Unit)? = null,
     onLogoutClick: (() -> Unit)? = null
 ) {
@@ -70,6 +72,14 @@ fun BupasTopBar(
             }
         },
         actions = {
+            if (onRefreshClick != null) {
+                IconButton(onClick = onRefreshClick) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = stringResource(R.string.cd_refresh_orders)
+                    )
+                }
+            }
             if (onThemeSettingsClick != null) {
                 IconButton(onClick = onThemeSettingsClick) {
                     Icon(

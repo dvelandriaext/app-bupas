@@ -62,7 +62,11 @@ private val DarkColorScheme = darkColorScheme(
 private fun darkBupasExtendedColors(): BupasExtendedColors = BupasExtendedColors(
     readOnlySurface = Color(0xFF1E293B),
     primaryDisabledContainer = Color(0xFF1E3A5F),
-    borderDisabled = Color(0xFF334155)
+    borderDisabled = Color(0xFF334155),
+    warningContainer = Color(0xFF451A03),
+    warningContent = Color(0xFFFCD34D),
+    infoContainer = Color(0xFF1E3A5F),
+    infoContent = Color(0xFF93C5FD)
 )
 
 object BupasTheme {

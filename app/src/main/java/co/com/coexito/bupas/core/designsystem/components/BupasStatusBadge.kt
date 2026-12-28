@@ -32,16 +32,15 @@ fun BupasStatusBadge(
         modifier = modifier,
         color = colorPair.containerColor,
         contentColor = colorPair.contentColor,
-        shape = MaterialTheme.shapes.small
+        shape = androidx.compose.foundation.shape.CircleShape
     ) {
         Text(
-            text = status.displayName.uppercase(),
+            text = "• ${status.displayName}",
             style = MaterialTheme.typography.labelMedium.copy(
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                letterSpacing = androidx.compose.ui.unit.TextUnit(0.4f, androidx.compose.ui.unit.TextUnitType.Sp)
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
             ),
             modifier = Modifier.padding(
-                horizontal = BupasTheme.spacing.sm,
+                horizontal = 10.dp,
                 vertical = BupasTheme.spacing.xs
             )
         )
