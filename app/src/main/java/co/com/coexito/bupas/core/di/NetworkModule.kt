@@ -1,14 +1,21 @@
 package co.com.coexito.bupas.core.di
 
+import android.content.Context
 import android.os.Build
+import android.util.Log
 import co.com.coexito.bupas.BuildConfig
 import co.com.coexito.bupas.core.config.AppEnvironment
 import co.com.coexito.bupas.core.config.EnvironmentConfig
+import co.com.coexito.bupas.core.network.ApiResultUnwrapInterceptor
 import co.com.coexito.bupas.core.network.AuthHeaderInterceptor
+import co.com.coexito.bupas.core.network.ClientHeadersInterceptor
+import co.com.coexito.bupas.core.network.HttpTraceInterceptor
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -20,6 +27,11 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
+
+    private const val CONNECT_TIMEOUT_SECONDS = 30L
+    private const val READ_TIMEOUT_SECONDS = 120L
+    private const val WRITE_TIMEOUT_SECONDS = 60L
+    private const val CALL_TIMEOUT_SECONDS = 135L
 
     @Provides
     @Singleton
@@ -43,15 +55,25 @@ object NetworkModule {
         ignoreUnknownKeys = true
         isLenient = true
         encodeDefaults = true
+        coerceInputValues = true
     }
 
     @Provides
     @Singleton
     fun provideOkHttpClient(
+        @ApplicationContext context: Context,
         environmentConfig: EnvironmentConfig,
-        authHeaderInterceptor: AuthHeaderInterceptor
+        authHeaderInterceptor: AuthHeaderInterceptor,
+        apiResultUnwrapInterceptor: ApiResultUnwrapInterceptor,
+        httpTraceInterceptor: HttpTraceInterceptor
     ): OkHttpClient {
-        val loggingInterceptor = HttpLoggingInterceptor().apply {
+        val clientHeadersInterceptor = ClientHeadersInterceptor(
+            context = context,
+            appVersion = BuildConfig.VERSION_NAME
+        )
+        val loggingInterceptor = HttpLoggingInterceptor { message ->
+            Log.d("OkHttp", message)
+        }.apply {
             redactHeader("Authorization")
             redactHeader("SSO-Access-Token")
             level = if (environmentConfig.isHttpLoggingEnabled) {
@@ -61,7 +83,14 @@ object NetworkModule {
             }
         }
         return OkHttpClient.Builder()
+            .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .writeTimeout(WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .addInterceptor(httpTraceInterceptor)
+            .addInterceptor(clientHeadersInterceptor)
             .addInterceptor(authHeaderInterceptor)
+            .addInterceptor(apiResultUnwrapInterceptor)
             .addInterceptor(loggingInterceptor)
             .build()
     }
