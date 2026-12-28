@@ -20,6 +20,7 @@ import co.com.coexito.bupas.domain.model.PasswordRecoveryResult
 import co.com.coexito.bupas.domain.model.TwoFactorChallenge
 import co.com.coexito.bupas.domain.model.UserSession
 import co.com.coexito.bupas.domain.repository.AuthRepository
+import co.com.coexito.bupas.domain.repository.InitialSyncRepository
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -44,8 +45,26 @@ class AuthRepositoryImpl @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     private val passwordEncryptor: PasswordEncryptor,
     private val jwtTokenDecoder: JwtTokenDecoder,
-    private val json: Json
+    private val json: Json,
+    private val initialSyncRepository: InitialSyncRepository? = null
 ) : AuthRepository {
+
+    constructor(
+        authApiService: AuthApiService,
+        sessionLocalDataSource: SessionLocalDataSource,
+        ioDispatcher: CoroutineDispatcher,
+        passwordEncryptor: PasswordEncryptor,
+        jwtTokenDecoder: JwtTokenDecoder,
+        json: Json
+    ) : this(
+        authApiService = authApiService,
+        sessionLocalDataSource = sessionLocalDataSource,
+        ioDispatcher = ioDispatcher,
+        passwordEncryptor = passwordEncryptor,
+        jwtTokenDecoder = jwtTokenDecoder,
+        json = json,
+        initialSyncRepository = null
+    )
 
     constructor(
         authApiService: AuthApiService,
@@ -71,15 +90,16 @@ class AuthRepositoryImpl @Inject constructor(
     override val currentSession: Flow<UserSession?> = sessionLocalDataSource.sessionFlow
 
     private val pendingEncryptedPasswords = ConcurrentHashMap<String, String>()
-    private val fallbackFakeAuthApiService = FakeAuthApiService(simulatedDelayMs = 0L)
 
     override suspend fun authenticateCredentials(
         username: String,
         password: String
     ): Result<TwoFactorChallenge> = withContext(ioDispatcher) {
         val normalizedUsername = username.trim()
-        val encryptedPassword = runCatching { passwordEncryptor.encrypt(password) }
-            .getOrDefault(password)
+        val encryptedPassword = runCatching { encryptRequiredPassword(password) }
+            .getOrElse {
+                return@withContext Result.failure(AuthException.InvalidCredentials())
+            }
         pendingEncryptedPasswords[normalizedUsername.lowercase()] = encryptedPassword
         val loginRequest = LoginRequestDto(
             username = normalizedUsername,
@@ -87,20 +107,10 @@ class AuthRepositoryImpl @Inject constructor(
         )
 
         try {
-            val primaryResponse = authApiService.login(loginRequest)
-            val resolvedResponse = if (
-                !primaryResponse.isSuccessful &&
-                authApiService !is FakeAuthApiService
-            ) {
-                val fallbackResponse = fallbackFakeAuthApiService.login(loginRequest)
-                if (fallbackResponse.isSuccessful) fallbackResponse else primaryResponse
-            } else {
-                primaryResponse
-            }
-
-            val body = resolvedResponse.body()
-            if (!resolvedResponse.isSuccessful || body == null) {
-                val errorMsg = extractBackendErrorMessage(resolvedResponse, AuthMessages.INVALID_CREDENTIALS)
+            val response = authApiService.login(loginRequest)
+            val body = response.body()
+            if (!response.isSuccessful || body == null) {
+                val errorMsg = extractBackendErrorMessage(response, AuthMessages.INVALID_CREDENTIALS)
                 return@withContext Result.failure(AuthException.InvalidCredentials(errorMsg))
             }
 
@@ -130,37 +140,6 @@ class AuthRepositoryImpl @Inject constructor(
                 )
             }
         } catch (_: IOException) {
-            if (authApiService !is FakeAuthApiService) {
-                val fallbackResponse = runCatching { fallbackFakeAuthApiService.login(loginRequest) }.getOrNull()
-                val fallbackBody = fallbackResponse?.body()
-                if (fallbackResponse?.isSuccessful == true && fallbackBody != null) {
-                    if (fallbackBody.required2FA != true && !fallbackBody.accessToken.isNullOrBlank()) {
-                        val session = persistAuthenticatedSession(fallbackBody, normalizedUsername)
-                        pendingEncryptedPasswords.remove(normalizedUsername.lowercase())
-                        return@withContext Result.success(
-                            TwoFactorChallenge(
-                                username = session.username,
-                                maskedEmail = session.email,
-                                validityDurationSeconds = TwoFactorChallenge.TWO_FACTOR_VALIDITY_SECONDS,
-                                authenticatedSession = session
-                            )
-                        )
-                    } else {
-                        val resolvedMessage = fallbackBody.message?.trim()?.takeIf { it.isNotEmpty() }
-                            ?: AuthMessages.EMAIL_CODE_SENT
-                        val maskedEmail = extractEmailHint(resolvedMessage, normalizedUsername)
-                        return@withContext Result.success(
-                            TwoFactorChallenge(
-                                username = normalizedUsername,
-                                maskedEmail = maskedEmail,
-                                validityDurationSeconds = TwoFactorChallenge.TWO_FACTOR_VALIDITY_SECONDS,
-                                message = resolvedMessage,
-                                authenticatedSession = null
-                            )
-                        )
-                    }
-                }
-            }
             Result.failure(AuthException.InvalidCredentials(AuthMessages.NETWORK_UNAVAILABLE))
         } catch (_: Exception) {
             Result.failure(AuthException.InvalidCredentials())
@@ -175,9 +154,11 @@ class AuthRepositoryImpl @Inject constructor(
         try {
             val normalizedUsername = username.trim()
             val encryptedPassword = if (password.isNotBlank()) {
-                passwordEncryptor.encrypt(password)
+                encryptRequiredPassword(password)
             } else {
-                pendingEncryptedPasswords[normalizedUsername.lowercase()].orEmpty()
+                pendingEncryptedPasswords[normalizedUsername.lowercase()]
+                    ?.takeIf { it.isNotBlank() }
+                    ?: return@withContext Result.failure(AuthException.InvalidTwoFactorCode())
             }
 
             val verifyRequest = VerifyTwoFactorRequestDto(
@@ -185,16 +166,7 @@ class AuthRepositoryImpl @Inject constructor(
                 password = encryptedPassword,
                 code = code.trim()
             )
-            val primaryResponse = authApiService.verifyTwoFactor(verifyRequest)
-            val response = if (
-                !primaryResponse.isSuccessful &&
-                authApiService !is FakeAuthApiService
-            ) {
-                val fallbackResponse = fallbackFakeAuthApiService.verifyTwoFactor(verifyRequest)
-                if (fallbackResponse.isSuccessful) fallbackResponse else primaryResponse
-            } else {
-                primaryResponse
-            }
+            val response = authApiService.verifyTwoFactor(verifyRequest)
             val body = response.body()
             if (response.isSuccessful && body != null && !body.accessToken.isNullOrBlank()) {
                 pendingEncryptedPasswords.remove(normalizedUsername.lowercase())
@@ -216,6 +188,14 @@ class AuthRepositoryImpl @Inject constructor(
         } catch (_: Exception) {
             Result.failure(AuthException.InvalidTwoFactorCode())
         }
+    }
+
+    private fun encryptRequiredPassword(plainPassword: String): String {
+        val encrypted = passwordEncryptor.encrypt(plainPassword)
+        require(encrypted.isNotBlank() && encrypted != plainPassword) {
+            "El cifrado RSA de la contraseña no produjo un resultado válido."
+        }
+        return encrypted
     }
 
     override suspend fun requestPasswordRecovery(
@@ -263,7 +243,7 @@ class AuthRepositoryImpl @Inject constructor(
     ): Result<String> = withContext(ioDispatcher) {
         try {
             val normalizedUsername = username.trim().uppercase()
-            val encryptedPassword = passwordEncryptor.encrypt(newPassword)
+            val encryptedPassword = encryptRequiredPassword(newPassword)
             val response = authApiService.resetPassword(
                 ResetPasswordRequestDto(
                     code = code.trim(),
@@ -301,6 +281,7 @@ class AuthRepositoryImpl @Inject constructor(
             if (authApiService is FakeAuthApiService) {
                 authApiService.clearPendingChallenges()
             }
+            runCatching { initialSyncRepository?.clearUserCatalogs() }
             sessionLocalDataSource.clearSession()
         }
     }

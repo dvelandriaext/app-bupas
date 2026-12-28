@@ -8,7 +8,8 @@ import co.com.coexito.bupas.domain.model.TwoFactorChallenge
 
 enum class AuthStep {
     CREDENTIALS,
-    TWO_FACTOR
+    TWO_FACTOR,
+    MICROSOFT_REDIRECT
 }
 
 enum class AuthAlertModal(
@@ -67,6 +68,8 @@ sealed interface LoginUiEvent {
     data object OnSubmitOtpCode : LoginUiEvent
     data object OnBackToCredentials : LoginUiEvent
     data object OnForgotPasswordClick : LoginUiEvent
+    data object OnMicrosoftLoginClick : LoginUiEvent
+    data object OnCancelMicrosoftLogin : LoginUiEvent
 }
 
 sealed interface LoginUiEffect {

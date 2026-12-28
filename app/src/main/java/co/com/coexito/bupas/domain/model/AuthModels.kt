@@ -5,6 +5,7 @@ package co.com.coexito.bupas.domain.model
  */
 enum class BupasUserRole(val displayName: String) {
     CONDUCTOR("Conductor"),
+    EJECUTIVO_COMERCIAL("Ejecutivo Comercial"),
     GERENTE_VENTAS("Gerente de Ventas"),
     COORDINADOR_LOGISTICO("Coordinador Logístico"),
     ADMINISTRADOR("Administrador")
@@ -40,7 +41,8 @@ data class UserSession(
     val accessToken: String,
     val isTwoFactorVerified: Boolean,
     val refreshToken: String = "",
-    val ssoAccessToken: String = ""
+    val ssoAccessToken: String = "",
+    val effectiveRoles: Set<BupasUserRole> = setOf(role)
 )
 
 /**

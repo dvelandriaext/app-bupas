@@ -5,11 +5,13 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
+import co.com.coexito.bupas.core.config.EnvironmentConfig
 import co.com.coexito.bupas.core.security.PasswordEncryptor
 import co.com.coexito.bupas.core.security.RsaPasswordEncryptor
 import co.com.coexito.bupas.data.local.DataStoreSessionLocalDataSource
 import co.com.coexito.bupas.data.local.SessionLocalDataSource
 import co.com.coexito.bupas.data.remote.AuthApiService
+import co.com.coexito.bupas.data.remote.FakeAuthApiService
 import co.com.coexito.bupas.data.repository.AuthRepositoryImpl
 import co.com.coexito.bupas.domain.repository.AuthRepository
 import dagger.Binds
@@ -54,9 +56,14 @@ abstract class AuthModule {
         @Provides
         @Singleton
         fun provideAuthApiService(
+            environmentConfig: EnvironmentConfig,
             retrofit: Retrofit
         ): AuthApiService {
-            return retrofit.create(AuthApiService::class.java)
+            return if (environmentConfig.useFakeData) {
+                FakeAuthApiService()
+            } else {
+                retrofit.create(AuthApiService::class.java)
+            }
         }
 
         @Provides

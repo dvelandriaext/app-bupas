@@ -2,12 +2,15 @@ package co.com.coexito.bupas.presentation.auth
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Key
@@ -15,17 +18,22 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.com.coexito.bupas.R
@@ -36,7 +44,6 @@ import co.com.coexito.bupas.core.designsystem.components.BupasPrimaryButton
 import co.com.coexito.bupas.core.designsystem.components.BupasTextButton
 import co.com.coexito.bupas.core.designsystem.components.BupasTextField
 import co.com.coexito.bupas.core.designsystem.components.BupasThemeModeSelector
-import co.com.coexito.bupas.core.designsystem.components.CoeAuthSplitLayout
 import co.com.coexito.bupas.core.designsystem.theme.BupasTheme
 import co.com.coexito.bupas.core.designsystem.theme.ThemeMode
 import co.com.coexito.bupas.core.navigation.BupasTransitions
@@ -78,54 +85,61 @@ fun LoginScreen(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     onThemeModeSelected: (ThemeMode) -> Unit = {}
 ) {
-    val cardTitle = when (uiState.authStep) {
-        AuthStep.CREDENTIALS -> stringResource(R.string.login_title_credentials)
+    val headerTitle = when (uiState.authStep) {
+        AuthStep.CREDENTIALS -> "Bienvenido"
         AuthStep.TWO_FACTOR -> stringResource(R.string.login_title_two_factor)
+        AuthStep.MICROSOFT_REDIRECT -> "Acceso corporativo"
     }
-    val cardSubtitle = when (uiState.authStep) {
-        AuthStep.CREDENTIALS -> stringResource(R.string.login_subtitle_credentials)
+    val headerSubtitle = when (uiState.authStep) {
+        AuthStep.CREDENTIALS -> "Gestiona la recolección de baterías desde donde estés, incluso sin señal."
         AuthStep.TWO_FACTOR -> if (uiState.maskedEmail.isNotBlank()) {
             stringResource(R.string.login_subtitle_otp_sent, uiState.maskedEmail)
         } else {
             stringResource(R.string.login_subtitle_otp_instruction)
         }
+        AuthStep.MICROSOFT_REDIRECT -> "Autenticación segura con Microsoft Entra ID"
     }
 
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
-        CoeAuthSplitLayout(
-            title = cardTitle,
-            subtitle = cardSubtitle,
-            modifier = Modifier.padding(innerPadding),
-            footerContent = {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(BupasTheme.spacing.sm)
-                ) {
-                    BupasThemeModeSelector(
-                        selectedMode = themeMode,
-                        onModeSelected = onThemeModeSelected
-                    )
-                }
+        if (uiState.authStep == AuthStep.MICROSOFT_REDIRECT) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = 16.dp)
+            ) {
+                MicrosoftRedirectSection(
+                    onCancelClick = { onEvent(LoginUiEvent.OnCancelMicrosoftLogin) }
+                )
             }
-        ) {
-            AnimatedContent(
-                targetState = uiState.authStep,
-                transitionSpec = {
-                    val isForward = targetState == AuthStep.TWO_FACTOR &&
-                        initialState == AuthStep.CREDENTIALS
-                    BupasTransitions.stepTransition(isForward = isForward)
-                },
-                label = "AuthStepTransition"
-            ) { step ->
-                when (step) {
-                    AuthStep.CREDENTIALS -> CredentialsFormSection(
-                        uiState = uiState,
-                        onEvent = onEvent
-                    )
-                    AuthStep.TWO_FACTOR -> TwoFactorVerificationSection(
-                        uiState = uiState,
-                        onEvent = onEvent
-                    )
+        } else {
+            BupasV2LoginLayout(
+                title = headerTitle,
+                subtitle = headerSubtitle,
+                modifier = Modifier.padding(innerPadding)
+            ) {
+                AnimatedContent(
+                    targetState = uiState.authStep,
+                    transitionSpec = {
+                        val isForward = targetState == AuthStep.TWO_FACTOR &&
+                            initialState == AuthStep.CREDENTIALS
+                        BupasTransitions.stepTransition(isForward = isForward)
+                    },
+                    label = "AuthStepTransition"
+                ) { step ->
+                    when (step) {
+                        AuthStep.CREDENTIALS -> CredentialsFormSection(
+                            uiState = uiState,
+                            onEvent = onEvent,
+                            themeMode = themeMode,
+                            onThemeModeSelected = onThemeModeSelected
+                        )
+                        AuthStep.TWO_FACTOR -> TwoFactorVerificationSection(
+                            uiState = uiState,
+                            onEvent = onEvent
+                        )
+                        AuthStep.MICROSOFT_REDIRECT -> Unit
+                    }
                 }
             }
         }
@@ -144,13 +158,39 @@ fun LoginScreen(
 @Composable
 private fun CredentialsFormSection(
     uiState: LoginUiState,
-    onEvent: (LoginUiEvent) -> Unit
+    onEvent: (LoginUiEvent) -> Unit,
+    themeMode: ThemeMode,
+    onThemeModeSelected: (ThemeMode) -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(BupasTheme.spacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                color = BupasTheme.extendedColors.infoContainer,
+                contentColor = BupasTheme.extendedColors.infoContent,
+                shape = CircleShape
+            ) {
+                Text(
+                    text = "Acceso corporativo",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                )
+            }
+            Text(
+                text = "CDA · Microsoft Entra ID",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
         BupasTextField(
             value = uiState.username,
             onValueChange = { onEvent(LoginUiEvent.OnUsernameChanged(it)) },
@@ -205,6 +245,20 @@ private fun CredentialsFormSection(
             enabled = !uiState.isSubmitting,
             underlined = false,
             leadingIcon = Icons.Default.Key
+        )
+
+        OrAuthDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+        MicrosoftEntraButton(
+            onClick = { onEvent(LoginUiEvent.OnMicrosoftLoginClick) },
+            enabled = !uiState.isSubmitting
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        BupasThemeModeSelector(
+            selectedMode = themeMode,
+            onModeSelected = onThemeModeSelected
         )
     }
 }

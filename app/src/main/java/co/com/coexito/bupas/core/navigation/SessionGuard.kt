@@ -35,7 +35,7 @@ fun SessionGuard(
             }
             is SessionGuardState.Authenticated -> {
                 if (currentRoute == BupasDestination.Login.route) {
-                    navController.navigateClearingStack(BupasDestination.OrdersInbox.route)
+                    navController.navigateClearingStack(BupasDestination.MainShell.route)
                 }
             }
         }

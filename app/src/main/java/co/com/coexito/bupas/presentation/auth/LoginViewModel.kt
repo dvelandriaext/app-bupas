@@ -44,6 +44,18 @@ class LoginViewModel @Inject constructor(
             LoginUiEvent.OnSubmitOtpCode -> submitOtpCode()
             LoginUiEvent.OnBackToCredentials -> returnToCredentialsStep()
             LoginUiEvent.OnForgotPasswordClick -> navigateToRecoverPassword()
+            LoginUiEvent.OnMicrosoftLoginClick -> startMicrosoftRedirect()
+            LoginUiEvent.OnCancelMicrosoftLogin -> returnToCredentialsStep()
+        }
+    }
+
+    private fun startMicrosoftRedirect() {
+        countdownJob?.cancel()
+        _uiState.update { state ->
+            state.copy(
+                isSubmitting = false,
+                authStep = AuthStep.MICROSOFT_REDIRECT
+            )
         }
     }
 

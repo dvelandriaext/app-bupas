@@ -42,6 +42,7 @@ class DataStoreSessionLocalDataSource @Inject constructor(
             prefs[KEY_REFRESH_TOKEN] = session.refreshToken
             prefs[KEY_SSO_ACCESS_TOKEN] = session.ssoAccessToken
             prefs[KEY_IS_2FA_VERIFIED] = session.isTwoFactorVerified
+            prefs[KEY_EFFECTIVE_ROLES] = session.effectiveRoles.joinToString(",") { it.name }
         }
     }
 
@@ -57,6 +58,7 @@ class DataStoreSessionLocalDataSource @Inject constructor(
             prefs.remove(KEY_REFRESH_TOKEN)
             prefs.remove(KEY_SSO_ACCESS_TOKEN)
             prefs.remove(KEY_IS_2FA_VERIFIED)
+            prefs.remove(KEY_EFFECTIVE_ROLES)
         }
     }
 
@@ -70,6 +72,12 @@ class DataStoreSessionLocalDataSource @Inject constructor(
         val roleName = prefs[KEY_ROLE] ?: BupasUserRole.CONDUCTOR.name
         val role = BupasUserRole.entries.firstOrNull { it.name == roleName }
             ?: BupasUserRole.CONDUCTOR
+        val effectiveRolesRaw = prefs[KEY_EFFECTIVE_ROLES].orEmpty()
+        val effectiveRoles = effectiveRolesRaw
+            .split(",")
+            .mapNotNull { raw -> BupasUserRole.entries.firstOrNull { it.name == raw.trim() } }
+            .toSet()
+            .ifEmpty { setOf(role) }
 
         return UserSession(
             userId = userId,
@@ -81,7 +89,8 @@ class DataStoreSessionLocalDataSource @Inject constructor(
             accessToken = token,
             refreshToken = prefs[KEY_REFRESH_TOKEN].orEmpty(),
             ssoAccessToken = prefs[KEY_SSO_ACCESS_TOKEN].orEmpty(),
-            isTwoFactorVerified = true
+            isTwoFactorVerified = true,
+            effectiveRoles = effectiveRoles
         )
     }
 
@@ -96,5 +105,6 @@ class DataStoreSessionLocalDataSource @Inject constructor(
         val KEY_REFRESH_TOKEN = stringPreferencesKey("session_refresh_token")
         val KEY_SSO_ACCESS_TOKEN = stringPreferencesKey("session_sso_access_token")
         val KEY_IS_2FA_VERIFIED = booleanPreferencesKey("session_is_2fa_verified")
+        val KEY_EFFECTIVE_ROLES = stringPreferencesKey("session_effective_roles")
     }
 }

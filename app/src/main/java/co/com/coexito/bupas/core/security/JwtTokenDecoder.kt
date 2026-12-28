@@ -63,7 +63,9 @@ class JwtTokenDecoder @Inject constructor(
             ?: targetSystem?.companyName?.trim()?.takeIf { it.isNotEmpty() }
             ?: DEFAULT_CEDI_NAME
 
-        val resolvedRole = resolveBupasRole(targetSystem?.roles.orEmpty())
+        val rawRoles = targetSystem?.roles.orEmpty()
+        val resolvedRole = resolveBupasRole(rawRoles)
+        val resolvedEffectiveRoles = resolveEffectiveRoles(rawRoles, resolvedRole)
 
         return UserSession(
             userId = user?.branchId?.ifBlank { null } ?: resolvedUsername,
@@ -75,7 +77,8 @@ class JwtTokenDecoder @Inject constructor(
             accessToken = accessToken,
             refreshToken = refreshToken.orEmpty(),
             ssoAccessToken = ssoAccessToken?.takeIf { it.isNotBlank() } ?: accessToken,
-            isTwoFactorVerified = true
+            isTwoFactorVerified = true,
+            effectiveRoles = resolvedEffectiveRoles
         )
     }
 
@@ -88,16 +91,31 @@ class JwtTokenDecoder @Inject constructor(
 
     private fun resolveBupasRole(roles: List<String>): BupasUserRole {
         for (rawRole in roles) {
-            val normalized = rawRole.trim().uppercase()
-            when {
-                normalized.contains("ADMIN") -> return BupasUserRole.ADMINISTRADOR
-                normalized.contains("GERENTE") -> return BupasUserRole.GERENTE_VENTAS
-                normalized.contains("COORDINADOR") || normalized.contains("LOGIST") ->
-                    return BupasUserRole.COORDINADOR_LOGISTICO
-                normalized.contains("CONDUCTOR") -> return BupasUserRole.CONDUCTOR
-            }
+            mapSingleRole(rawRole)?.let { return it }
         }
         return BupasUserRole.CONDUCTOR
+    }
+
+    private fun resolveEffectiveRoles(
+        roles: List<String>,
+        fallbackRole: BupasUserRole
+    ): Set<BupasUserRole> {
+        val mapped = roles.mapNotNull(::mapSingleRole).toSet()
+        return mapped.ifEmpty { setOf(fallbackRole) }
+    }
+
+    private fun mapSingleRole(rawRole: String): BupasUserRole? {
+        val normalized = rawRole.trim().uppercase()
+        return when {
+            normalized.contains("ADMIN") -> BupasUserRole.ADMINISTRADOR
+            normalized.contains("GERENTE") -> BupasUserRole.GERENTE_VENTAS
+            normalized.contains("COORDINADOR") || normalized.contains("LOGIST") ->
+                BupasUserRole.COORDINADOR_LOGISTICO
+            normalized.contains("EJECUTIVO_COMERCIAL") || normalized.contains("COMERCIAL") ->
+                BupasUserRole.EJECUTIVO_COMERCIAL
+            normalized.contains("CONDUCTOR") -> BupasUserRole.CONDUCTOR
+            else -> null
+        }
     }
 
     private fun padBase64Url(value: String): String {
