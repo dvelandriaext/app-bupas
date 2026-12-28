@@ -14,13 +14,17 @@ import co.com.coexito.bupas.data.local.RoomFieldCollectionLocalDataSource
 import co.com.coexito.bupas.data.local.outbox.QueuedPickupOrderDao
 import co.com.coexito.bupas.data.remote.FakeOrderApiService
 import co.com.coexito.bupas.data.remote.FakeOrderCreationApiService
+import co.com.coexito.bupas.data.remote.FakeOrderQueryApiService
 import co.com.coexito.bupas.data.remote.api.OrderApiService
 import co.com.coexito.bupas.data.remote.api.OrderCreationApiService
+import co.com.coexito.bupas.data.remote.api.OrderQueryApiService
 import co.com.coexito.bupas.data.repository.OrderCreationRepositoryImpl
+import co.com.coexito.bupas.data.repository.OrderQueryRepositoryImpl
 import co.com.coexito.bupas.data.repository.OrderRepositoryImpl
 import co.com.coexito.bupas.data.repository.RoomOrderCreationOutboxRepository
 import co.com.coexito.bupas.domain.repository.OrderCreationOutboxRepository
 import co.com.coexito.bupas.domain.repository.OrderCreationRepository
+import co.com.coexito.bupas.domain.repository.OrderQueryRepository
 import co.com.coexito.bupas.domain.repository.OrderRepository
 import dagger.Binds
 import dagger.Module
@@ -46,6 +50,12 @@ abstract class OrderModule {
     abstract fun bindOrderCreationRepository(
         impl: OrderCreationRepositoryImpl
     ): OrderCreationRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindOrderQueryRepository(
+        impl: OrderQueryRepositoryImpl
+    ): OrderQueryRepository
 
     @Binds
     @Singleton
@@ -90,6 +100,19 @@ abstract class OrderModule {
                 FakeOrderCreationApiService(traceMonitor = traceMonitor)
             } else {
                 retrofit.create(OrderCreationApiService::class.java)
+            }
+        }
+
+        @Provides
+        @Singleton
+        fun provideOrderQueryApiService(
+            environmentConfig: EnvironmentConfig,
+            retrofit: Retrofit
+        ): OrderQueryApiService {
+            return if (environmentConfig.useFakeData) {
+                FakeOrderQueryApiService()
+            } else {
+                retrofit.create(OrderQueryApiService::class.java)
             }
         }
 
