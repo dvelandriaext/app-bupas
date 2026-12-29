@@ -76,12 +76,12 @@ class ApiResultUnwrapInterceptorTest {
     @Test
     fun `normalizeApiBaseUrl traduce localhost a 10_0_2_2 solo en emulador`() {
         assertEquals(
-            "http://10.0.2.2:8021/api/",
-            EnvironmentConfig.normalizeApiBaseUrl("http://localhost:8021/api", isEmulator = true)
+            "https://10.0.2.2:8021/api/",
+            EnvironmentConfig.normalizeApiBaseUrl("https://localhost:8021/api", isEmulator = true)
         )
         assertEquals(
-            "http://localhost:8021/api/",
-            EnvironmentConfig.normalizeApiBaseUrl("http://localhost:8021/api", isEmulator = false)
+            "https://localhost:8021/api/",
+            EnvironmentConfig.normalizeApiBaseUrl("https://localhost:8021/api", isEmulator = false)
         )
     }
 
@@ -100,7 +100,7 @@ class ApiResultUnwrapInterceptorTest {
             .build()
 
         val request = Request.Builder()
-            .url("http://localhost:8021/api/v2/login")
+            .url("https://api.test/api/v2/login")
             .build()
         return client.newCall(request).execute()
     }

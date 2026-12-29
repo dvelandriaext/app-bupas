@@ -23,8 +23,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import co.com.coexito.bupas.R
 import co.com.coexito.bupas.core.designsystem.theme.BupasTheme
-import co.com.coexito.bupas.domain.model.OrdenRecoleccion
-import co.com.coexito.bupas.domain.model.OrdenStatus
+import co.com.coexito.bupas.domain.shared.OrdenRecoleccion
+import co.com.coexito.bupas.domain.shared.OrdenStatus
 import java.text.NumberFormat
 import java.util.Locale
 

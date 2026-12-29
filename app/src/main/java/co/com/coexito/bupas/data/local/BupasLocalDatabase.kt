@@ -11,8 +11,8 @@ import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import co.com.coexito.bupas.data.local.outbox.QueuedPickupOrderDao
-import co.com.coexito.bupas.data.local.outbox.QueuedPickupOrderEntity
+import co.com.coexito.bupas.feature.ordercreation.data.local.outbox.QueuedPickupOrderDao
+import co.com.coexito.bupas.feature.ordercreation.data.local.outbox.QueuedPickupOrderEntity
 import co.com.coexito.bupas.data.local.sync.CommercialCatalogDao
 import co.com.coexito.bupas.data.local.sync.CustomerSyncDao
 import co.com.coexito.bupas.data.local.sync.PricingSyncDao

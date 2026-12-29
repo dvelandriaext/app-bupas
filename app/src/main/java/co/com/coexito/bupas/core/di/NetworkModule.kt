@@ -6,6 +6,7 @@ import android.util.Log
 import co.com.coexito.bupas.BuildConfig
 import co.com.coexito.bupas.core.config.AppEnvironment
 import co.com.coexito.bupas.core.config.EnvironmentConfig
+import co.com.coexito.bupas.core.network.AccessDeniedInterceptor
 import co.com.coexito.bupas.core.network.ApiResultUnwrapInterceptor
 import co.com.coexito.bupas.core.network.AuthHeaderInterceptor
 import co.com.coexito.bupas.core.network.ClientHeadersInterceptor
@@ -44,8 +45,9 @@ object NetworkModule {
         return EnvironmentConfig(
             environment = env,
             apiBaseUrl = normalizedUrl,
+            rsaPublicKey = BuildConfig.RSA_PUBLIC_KEY,
             useFakeData = BuildConfig.USE_FAKE_DATA,
-            isHttpLoggingEnabled = !env.isProduction
+            isHttpLoggingEnabled = BuildConfig.DEBUG && !env.isProduction
         )
     }
 
@@ -63,6 +65,7 @@ object NetworkModule {
     fun provideOkHttpClient(
         @ApplicationContext context: Context,
         environmentConfig: EnvironmentConfig,
+        accessDeniedInterceptor: AccessDeniedInterceptor,
         authHeaderInterceptor: AuthHeaderInterceptor,
         apiResultUnwrapInterceptor: ApiResultUnwrapInterceptor,
         httpTraceInterceptor: HttpTraceInterceptor
@@ -76,22 +79,23 @@ object NetworkModule {
         }.apply {
             redactHeader("Authorization")
             redactHeader("SSO-Access-Token")
-            level = if (environmentConfig.isHttpLoggingEnabled) {
-                HttpLoggingInterceptor.Level.BODY
-            } else {
-                HttpLoggingInterceptor.Level.NONE
-            }
+            level = HttpLoggingInterceptor.Level.NONE
         }
         return OkHttpClient.Builder()
             .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .writeTimeout(WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .addInterceptor(httpTraceInterceptor)
+            .addInterceptor(accessDeniedInterceptor)
             .addInterceptor(clientHeadersInterceptor)
             .addInterceptor(authHeaderInterceptor)
             .addInterceptor(apiResultUnwrapInterceptor)
             .addInterceptor(loggingInterceptor)
+            .apply {
+                if (environmentConfig.isHttpLoggingEnabled) {
+                    addInterceptor(httpTraceInterceptor)
+                }
+            }
             .build()
     }
 

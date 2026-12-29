@@ -38,8 +38,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import co.com.coexito.bupas.R
 import co.com.coexito.bupas.core.designsystem.theme.BupasTheme
-import co.com.coexito.bupas.domain.model.OrdenStatus
-import co.com.coexito.bupas.domain.model.OrderSearchFilter
+import co.com.coexito.bupas.domain.shared.OrdenStatus
+import co.com.coexito.bupas.feature.orders.domain.model.OrderSearchFilter
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset

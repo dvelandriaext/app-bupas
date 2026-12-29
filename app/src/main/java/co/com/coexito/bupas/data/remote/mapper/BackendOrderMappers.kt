@@ -13,8 +13,8 @@ import co.com.coexito.bupas.data.remote.dto.BackendPlanningInfoDto
 import co.com.coexito.bupas.data.remote.dto.BackendSellerInfoDto
 import co.com.coexito.bupas.data.remote.dto.OrderDto
 import co.com.coexito.bupas.data.remote.dto.TerceroProvenienteDto
-import co.com.coexito.bupas.domain.model.OrdenRecoleccion
-import co.com.coexito.bupas.domain.model.OrdenStatus
+import co.com.coexito.bupas.domain.shared.OrdenRecoleccion
+import co.com.coexito.bupas.domain.shared.OrdenStatus
 
 private val ISO_DATE_PREFIX_REGEX = Regex("^\\d{4}-\\d{2}-\\d{2}.*")
 

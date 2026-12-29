@@ -36,7 +36,7 @@ En esta iteración se **resolvieron por completo** las observaciones **D1, D2, D
 | Verificación | Comando | Resultado |
 |---|---|---|
 | Compilación Kotlin (devDebug) | `gradlew :app:compileDevDebugKotlin` | **BUILD SUCCESSFUL** |
-| Tests unitarios | `gradlew :app:testDevDebugUnitTest` | **BUILD SUCCESSFUL** (13 tests) |
+| Tests unitarios | `gradlew :app:testDebugUnitTest` | **BUILD SUCCESSFUL** (13 tests) |
 | Android Lint (devDebug) | `gradlew :app:lintDevDebug` | **BUILD SUCCESSFUL**, 0 errores, 38 warnings |
 
 Los 38 warnings restantes son de naturaleza no bloqueante: 13 `GradleDependency`, 10 `NewerVersionAvailable`, 10 `PluralsCandidate`, 2 `AndroidGradlePluginVersion`, 1 `OldTargetApi`, 1 `ObsoleteSdkInt` y 1 `TypographyDashes`. **Se eliminaron las advertencias de `HardcodedText`, `UnusedResources`, `DefaultLocale`, `DataExtractionRules` y `ContentDescription`.**

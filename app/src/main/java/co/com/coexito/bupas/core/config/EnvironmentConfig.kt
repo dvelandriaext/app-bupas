@@ -1,5 +1,7 @@
 package co.com.coexito.bupas.core.config
 
+import java.net.URI
+
 enum class AppEnvironment(val badgeLabel: String?) {
     DEV("DEV"),
     TEST("TEST"),
@@ -20,24 +22,34 @@ enum class AppEnvironment(val badgeLabel: String?) {
 data class EnvironmentConfig(
     val environment: AppEnvironment,
     val apiBaseUrl: String,
+    val rsaPublicKey: String,
     val useFakeData: Boolean,
     val isHttpLoggingEnabled: Boolean
 ) {
     companion object {
         private const val EMULATOR_HOST_LOOPBACK = "10.0.2.2"
-        private val LOCALHOST_REGEX = Regex("^(https?://)(localhost|127\\.0\\.0\\.1)(:\\d+)?(/.*)?$", RegexOption.IGNORE_CASE)
+        private val LOCALHOST_REGEX = Regex("^(https://)(localhost|127\\.0\\.0\\.1)(:\\d+)?(/.*)?$", RegexOption.IGNORE_CASE)
 
         /**
          * Normaliza la URL base para Retrofit garantizando que siempre finalice en `/`
-         * (evitando `IllegalArgumentException: baseUrl must end in /`) y, cuando se ejecuta
-         * en un emulador Android (`Pixel_Tablet`, etc.), traduce `localhost` / `127.0.0.1`
-         * hacia `10.0.2.2` para alcanzar el API local de la máquina anfitriona.
+         * (evitando `IllegalArgumentException: baseUrl must end in /`), exige HTTPS y,
+         * en emuladores, traduce loopback a `10.0.2.2`.
          */
         fun normalizeApiBaseUrl(
             rawUrl: String,
             isEmulator: Boolean = false
         ): String {
             val trimmed = rawUrl.trim()
+            val uri = URI(trimmed)
+            require(
+                uri.scheme.equals("https", ignoreCase = true) &&
+                    !uri.host.isNullOrBlank() &&
+                    uri.rawUserInfo == null &&
+                    uri.rawQuery == null &&
+                    uri.rawFragment == null
+            ) {
+                "API base URL must use HTTPS and must not contain credentials, query parameters, or fragments."
+            }
             val withTrailingSlash = if (trimmed.endsWith("/")) trimmed else "$trimmed/"
             if (!isEmulator) {
                 return withTrailingSlash

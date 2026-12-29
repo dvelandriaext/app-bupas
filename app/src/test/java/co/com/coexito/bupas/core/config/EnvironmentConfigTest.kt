@@ -26,32 +26,44 @@ class EnvironmentConfigTest {
     @Test
     fun `normalizeApiBaseUrl agrega slash final cuando se omite para evitar fallo en Retrofit`() {
         val normalized = EnvironmentConfig.normalizeApiBaseUrl(
-            rawUrl = "http://10.0.2.2:8021/api",
+            rawUrl = "https://10.0.2.2:8021/api",
             isEmulator = true
         )
-        assertEquals("http://10.0.2.2:8021/api/", normalized)
+        assertEquals("https://10.0.2.2:8021/api/", normalized)
     }
 
     @Test
     fun `normalizeApiBaseUrl traduce localhost y 127_0_0_1 a 10_0_2_2 en emulador Android`() {
         val fromLocalhost = EnvironmentConfig.normalizeApiBaseUrl(
-            rawUrl = "http://localhost:8021/api",
+            rawUrl = "https://localhost:8021/api",
             isEmulator = true
         )
         val fromLoopback = EnvironmentConfig.normalizeApiBaseUrl(
-            rawUrl = "http://127.0.0.1:8021/api/",
+            rawUrl = "https://127.0.0.1:8021/api/",
             isEmulator = true
         )
-        assertEquals("http://10.0.2.2:8021/api/", fromLocalhost)
-        assertEquals("http://10.0.2.2:8021/api/", fromLoopback)
+        assertEquals("https://10.0.2.2:8021/api/", fromLocalhost)
+        assertEquals("https://10.0.2.2:8021/api/", fromLoopback)
     }
 
     @Test
     fun `normalizeApiBaseUrl conserva localhost en dispositivos fisicos con adb reverse`() {
         val physicalDeviceUrl = EnvironmentConfig.normalizeApiBaseUrl(
-            rawUrl = "http://localhost:8021/api",
+            rawUrl = "https://localhost:8021/api",
             isEmulator = false
         )
-        assertEquals("http://localhost:8021/api/", physicalDeviceUrl)
+        assertEquals("https://localhost:8021/api/", physicalDeviceUrl)
+    }
+
+    @Test
+    fun `normalizeApiBaseUrl rechaza HTTP y credenciales embebidas`() {
+        listOf("http://api.test/api/", "https://user:password@api.test/api/").forEach { url ->
+            try {
+                EnvironmentConfig.normalizeApiBaseUrl(url)
+                throw AssertionError("URL insegura aceptada")
+            } catch (_: IllegalArgumentException) {
+                // Rechazo esperado.
+            }
+        }
     }
 }

@@ -36,7 +36,7 @@ class ClientHeadersInterceptorTest {
 
         client.newCall(
             Request.Builder()
-                .url("http://localhost:8021/api/v1/ordenes-recoleccion/asignadas")
+                .url("https://api.test/api/v1/ordenes-recoleccion/asignadas")
                 .build()
         ).execute()
 
@@ -67,8 +67,8 @@ class ClientHeadersInterceptorTest {
             }
             .build()
 
-        client.newCall(Request.Builder().url("http://localhost:8021/api/v2/login").build()).execute()
-        client.newCall(Request.Builder().url("http://localhost:8021/api/v1/interno/cache/clear").build()).execute()
+        client.newCall(Request.Builder().url("https://api.test/api/v2/login").build()).execute()
+        client.newCall(Request.Builder().url("https://api.test/api/v1/interno/cache/clear").build()).execute()
 
         assertEquals(2, capturedRequests.size)
         capturedRequests.forEach { req ->

@@ -1,0 +1,48 @@
+name: Android build
+
+on:
+  push:
+    branches:
+      - dev
+      - test
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.ref_name == 'main' && 'prod' || github.ref_name == 'test' && 'test' || 'dev' }}
+    env:
+      BUPAS_API_URL: ${{ github.ref_name == 'dev' && vars.BUPAS_API_URL_DEV || github.ref_name == 'test' && vars.BUPAS_API_URL_TEST || github.ref_name == 'main' && vars.BUPAS_API_URL_PRD || '' }}
+      BUPAS_RSA_PUBLIC_KEY: ${{ github.ref_name == 'dev' && vars.BUPAS_RSA_PUBLIC_KEY_DEV || github.ref_name == 'test' && vars.BUPAS_RSA_PUBLIC_KEY_TEST || github.ref_name == 'main' && vars.BUPAS_RSA_PUBLIC_KEY_PRD || '' }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest
+
+      - name: Build APK
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bupas-${{ github.ref_name }}-${{ github.sha }}
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7

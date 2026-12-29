@@ -1,7 +1,7 @@
 package co.com.coexito.bupas.core.security
 
-import co.com.coexito.bupas.domain.model.BupasUserRole
-import co.com.coexito.bupas.domain.model.UserSession
+import co.com.coexito.bupas.domain.shared.BupasUserRole
+import co.com.coexito.bupas.domain.shared.UserSession
 import java.nio.charset.StandardCharsets
 import java.util.Base64
 import javax.inject.Inject

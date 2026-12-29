@@ -5,13 +5,20 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -34,8 +41,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -225,7 +243,7 @@ fun BupasPasswordField(
 }
 
 /**
- * Campo reutilizable para Código de Verificación 2FA de 6 dígitos (HU-001).
+ * Campo reutilizable para Código de Verificación 2FA de 6 dígitos en 6 casillas individuales (HU-001).
  */
 @Composable
 fun BupasOtpField(
@@ -238,26 +256,74 @@ fun BupasOtpField(
     enabled: Boolean = true,
     leadingIcon: (@Composable () -> Unit)? = null
 ) {
+    val showError = isError || !errorMessage.isNullOrBlank()
+    val focusRequesters = remember { List(OTP_LENGTH) { FocusRequester() } }
+    val digits = remember(code) { code.filter { it.isDigit() }.take(OTP_LENGTH) }
     val minutes = remainingSeconds / 60
     val seconds = remainingSeconds % 60
     val timerText = String.format(Locale.US, "%02d:%02d", minutes, seconds)
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        BupasTextField(
-            value = code,
-            onValueChange = { input ->
-                val filtered = input.filter { it.isDigit() }.take(6)
-                onCodeChange(filtered)
-            },
-            label = stringResource(R.string.label_otp_code),
-            placeholder = "000000",
-            isRequired = true,
-            isError = isError,
-            errorMessage = errorMessage,
-            enabled = enabled,
-            leadingIcon = leadingIcon,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(BupasTheme.spacing.sm)
+    ) {
+        Text(
+            text = stringResource(R.string.label_otp_code),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
         )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 360.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            repeat(OTP_LENGTH) { index ->
+                val charAtIndex = digits.getOrNull(index)?.toString().orEmpty()
+                OtpDigitBox(
+                    digit = charAtIndex,
+                    enabled = enabled,
+                    isError = showError,
+                    focusRequester = focusRequesters[index],
+                    imeAction = if (index == OTP_LENGTH - 1) ImeAction.Done else ImeAction.Next,
+                    modifier = Modifier.weight(1f),
+                    onValueChange = { incoming ->
+                        handleOtpCellChange(
+                            index = index,
+                            incoming = incoming,
+                            currentDigits = digits,
+                            focusRequesters = focusRequesters,
+                            onCodeChange = onCodeChange
+                        )
+                    },
+                    onBackspaceWhenEmpty = {
+                        if (index > 0) {
+                            val updated = updateDigitAt(digits, index - 1, "")
+                            onCodeChange(updated)
+                            focusRequesters[index - 1].requestFocus()
+                        }
+                    }
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = showError && !errorMessage.isNullOrBlank(),
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
+        ) {
+            Text(
+                text = errorMessage.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center
+            )
+        }
+
         Text(
             text = stringResource(R.string.otp_validity, timerText),
             style = MaterialTheme.typography.bodySmall,
@@ -266,10 +332,119 @@ fun BupasOtpField(
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
-            modifier = Modifier.padding(top = BupasTheme.spacing.xs)
+            textAlign = TextAlign.Center
         )
     }
 }
+
+@Composable
+private fun OtpDigitBox(
+    digit: String,
+    enabled: Boolean,
+    isError: Boolean,
+    focusRequester: FocusRequester,
+    imeAction: ImeAction,
+    onValueChange: (String) -> Unit,
+    onBackspaceWhenEmpty: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val borderColor = when {
+        isError -> MaterialTheme.colorScheme.error
+        isFocused -> MaterialTheme.colorScheme.primary
+        else -> BupasTheme.extendedColors.borderDisabled
+    }
+    val borderWidth = if (isFocused || isError) 1.5.dp else 1.dp
+
+    BasicTextField(
+        value = digit,
+        onValueChange = onValueChange,
+        enabled = enabled,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.titleLarge.copy(
+            fontWeight = FontWeight.Bold,
+            color = if (enabled) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            },
+            textAlign = TextAlign.Center
+        ),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.NumberPassword,
+            imeAction = imeAction
+        ),
+        modifier = modifier
+            .height(54.dp)
+            .focusRequester(focusRequester)
+            .onFocusChanged { isFocused = it.isFocused }
+            .onPreviewKeyEvent { keyEvent ->
+                if (keyEvent.type == KeyEventType.KeyDown &&
+                    keyEvent.key == Key.Backspace &&
+                    digit.isEmpty()
+                ) {
+                    onBackspaceWhenEmpty()
+                    true
+                } else {
+                    false
+                }
+            },
+        decorationBox = { innerTextField ->
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(10.dp)
+                    )
+                    .border(
+                        width = borderWidth,
+                        color = borderColor,
+                        shape = RoundedCornerShape(10.dp)
+                    )
+            ) {
+                innerTextField()
+            }
+        }
+    )
+}
+
+private fun handleOtpCellChange(
+    index: Int,
+    incoming: String,
+    currentDigits: String,
+    focusRequesters: List<FocusRequester>,
+    onCodeChange: (String) -> Unit
+) {
+    val cleanIncoming = incoming.filter { it.isDigit() }
+    if (cleanIncoming.isEmpty()) {
+        onCodeChange(updateDigitAt(currentDigits, index, ""))
+        return
+    }
+    if (cleanIncoming.length > 1) {
+        val pasted = cleanIncoming.take(OTP_LENGTH)
+        onCodeChange(pasted)
+        val targetIndex = (pasted.length - 1).coerceIn(0, OTP_LENGTH - 1)
+        focusRequesters[targetIndex].requestFocus()
+        return
+    }
+    val updated = updateDigitAt(currentDigits, index, cleanIncoming)
+    onCodeChange(updated)
+    if (index < OTP_LENGTH - 1) {
+        focusRequesters[index + 1].requestFocus()
+    }
+}
+
+private fun updateDigitAt(currentDigits: String, index: Int, replacement: String): String {
+    val chars = MutableList(OTP_LENGTH) { idx -> currentDigits.getOrNull(idx) ?: ' ' }
+    chars[index] = replacement.firstOrNull() ?: ' '
+    return chars.joinToString("").trimEnd().filter { it.isDigit() }.take(OTP_LENGTH)
+}
+
+private const val OTP_LENGTH = 6
 
 /**
  * Control numérico especializado para capturar "Cantidad Acta" por artículo BUPAS en campo (HU-006).

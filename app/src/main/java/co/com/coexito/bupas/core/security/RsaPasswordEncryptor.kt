@@ -25,10 +25,15 @@ interface PasswordEncryptor {
  * en `BupasBackend`).
  */
 @Singleton
-class RsaPasswordEncryptor @Inject constructor() : PasswordEncryptor {
+class RsaPasswordEncryptor @Inject constructor(
+    private val publicKeyBase64: String
+) : PasswordEncryptor {
 
     override fun encrypt(plainText: String): String {
-        val publicKeyBytes = Base64.getMimeDecoder().decode(PUBLIC_KEY_BASE64)
+        require(publicKeyBase64.isNotBlank()) {
+            "RSA public key is not configured for this build."
+        }
+        val publicKeyBytes = Base64.getMimeDecoder().decode(publicKeyBase64)
         val keySpec = X509EncodedKeySpec(publicKeyBytes)
         val publicKey = KeyFactory.getInstance(KEY_ALGORITHM).generatePublic(keySpec)
 
@@ -50,14 +55,5 @@ class RsaPasswordEncryptor @Inject constructor() : PasswordEncryptor {
         private const val CIPHER_TRANSFORMATION = "RSA/ECB/OAEPWithSHA-256AndMGF1Padding"
         private const val OAEP_DIGEST_ALGORITHM = "SHA-256"
         private const val MGF_ALGORITHM = "MGF1"
-
-        const val PUBLIC_KEY_BASE64 =
-            "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsfOJ841JmB4YzMn3bKZW" +
-                "rLyoToHaZiTM9T5ED8l7AednwVr65bt3eNmhhEJW3VJgoLKQ/iddHoG+klCjTaIF" +
-                "uEB3a7SagcVIXYvDOwfQ5k28Emn4mlQ1lctn2h44s723Fg+jPvgCpCOM/LZVuJWm" +
-                "LsaOv90CbPzyshASupHz3T5zW+B+MHZHco2SZn1U3+A0lBUTGY1dMc9y4ls6dJIj" +
-                "Ks5FXIC8t0tA/KFrETMKh2tw7u2nijli0/eRLlvbRSS8IfR3toux6uZdjBPr6yCW" +
-                "VbAy40hwWpMSR/UZj/uRSUNRX+S+s89n4y1zaMjprmUPqPifo5YdoACNlQXl5wcG" +
-                "OQIDAQAB"
     }
 }

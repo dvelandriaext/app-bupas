@@ -7,16 +7,16 @@ import co.com.coexito.bupas.data.remote.dto.OrderDto
 import co.com.coexito.bupas.data.remote.dto.PrecioArticuloBupasDto
 import co.com.coexito.bupas.data.remote.dto.SaveFieldCollectionRequestDto
 import co.com.coexito.bupas.data.remote.dto.TerceroProvenienteDto
-import co.com.coexito.bupas.domain.model.ArticuloBupas
-import co.com.coexito.bupas.domain.model.AssignedOrdersResult
-import co.com.coexito.bupas.domain.model.EstadoEnvioActa
-import co.com.coexito.bupas.domain.model.EstadoGeneracionActa
-import co.com.coexito.bupas.domain.model.FieldCollectionSubmission
-import co.com.coexito.bupas.domain.model.OrdenRecoleccion
-import co.com.coexito.bupas.domain.model.OrdenStatus
-import co.com.coexito.bupas.domain.model.PrecioArticuloBupas
-import co.com.coexito.bupas.domain.model.TerceroProveniente
-import co.com.coexito.bupas.domain.model.TipoBateriaProveniente
+import co.com.coexito.bupas.domain.shared.ArticuloBupas
+import co.com.coexito.bupas.feature.orders.domain.model.AssignedOrdersResult
+import co.com.coexito.bupas.domain.shared.EstadoEnvioActa
+import co.com.coexito.bupas.domain.shared.EstadoGeneracionActa
+import co.com.coexito.bupas.feature.collection.domain.model.FieldCollectionSubmission
+import co.com.coexito.bupas.domain.shared.OrdenRecoleccion
+import co.com.coexito.bupas.domain.shared.OrdenStatus
+import co.com.coexito.bupas.domain.shared.PrecioArticuloBupas
+import co.com.coexito.bupas.domain.shared.TerceroProveniente
+import co.com.coexito.bupas.domain.shared.TipoBateriaProveniente
 
 fun AssignedOrdersResponseDto.toDomain(
     pendingSyncIds: Set<String> = emptySet()

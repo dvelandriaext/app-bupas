@@ -1,10 +1,12 @@
 package co.com.coexito.bupas.core.network
 
-import co.com.coexito.bupas.data.local.SessionLocalDataSource
+import co.com.coexito.bupas.core.di.ApplicationScope
+import co.com.coexito.bupas.core.security.SessionTokenProvider
+import co.com.coexito.bupas.domain.shared.SessionInvalidator
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import okhttp3.Interceptor
 import okhttp3.Response
 
@@ -15,26 +17,22 @@ import okhttp3.Response
  */
 @Singleton
 class AuthHeaderInterceptor @Inject constructor(
-    private val sessionLocalDataSource: SessionLocalDataSource
+    private val sessionInvalidator: SessionInvalidator,
+    private val sessionTokenProvider: SessionTokenProvider,
+    @param:ApplicationScope private val applicationScope: CoroutineScope
 ) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
         val requestPath = originalRequest.url.encodedPath
 
-        val isPublicAuthRequest = PUBLIC_AUTH_SEGMENTS.any { segment ->
-            requestPath.contains(segment, ignoreCase = true)
-        }
-
-        if (isPublicAuthRequest || originalRequest.header(HEADER_AUTHORIZATION) != null) {
-            return chain.proceed(originalRequest)
-        }
-
-        val currentToken = runBlocking {
-            sessionLocalDataSource.sessionFlow.firstOrNull()?.accessToken
-        }
-
-        val outgoingRequest = if (!currentToken.isNullOrBlank()) {
+        val isPublicAuthRequest = isPublicAuthRequest(requestPath)
+        val currentToken = sessionTokenProvider.currentAccessToken()
+        val outgoingRequest = if (
+            !isPublicAuthRequest &&
+            originalRequest.header(HEADER_AUTHORIZATION) == null &&
+            !currentToken.isNullOrBlank()
+        ) {
             originalRequest.newBuilder()
                 .header(HEADER_AUTHORIZATION, "$BEARER_PREFIX$currentToken")
                 .build()
@@ -43,26 +41,26 @@ class AuthHeaderInterceptor @Inject constructor(
         }
 
         val response = chain.proceed(outgoingRequest)
-        if (response.code == HTTP_UNAUTHORIZED && shouldTriggerSessionExpiration(requestPath)) {
-            runBlocking {
-                sessionLocalDataSource.clearSession()
+        if (response.code == HTTP_UNAUTHORIZED && !isPublicAuthRequest) {
+            sessionTokenProvider.invalidate()
+            applicationScope.launch {
+                sessionInvalidator.clearSession()
             }
         }
         return response
     }
 
-    private fun shouldTriggerSessionExpiration(requestPath: String): Boolean {
-        return AUTH_EXEMPT_SEGMENTS.none { segment ->
-            requestPath.contains(segment, ignoreCase = true)
+    private fun isPublicAuthRequest(requestPath: String): Boolean =
+        requestPath.split('/').any { segment ->
+            segment.lowercase() in PUBLIC_AUTH_SEGMENTS
         }
-    }
 
     companion object {
         private const val HEADER_AUTHORIZATION = "Authorization"
         private const val BEARER_PREFIX = "Bearer "
         private const val HTTP_UNAUTHORIZED = 401
 
-        private val PUBLIC_AUTH_SEGMENTS = listOf(
+        private val PUBLIC_AUTH_SEGMENTS = setOf(
             "login",
             "logout",
             "refresh",
@@ -72,7 +70,5 @@ class AuthHeaderInterceptor @Inject constructor(
             "verify-2fa",
             "single-sign-on"
         )
-
-        private val AUTH_EXEMPT_SEGMENTS = PUBLIC_AUTH_SEGMENTS + "logout"
     }
 }

@@ -11,9 +11,9 @@ import co.com.coexito.bupas.data.remote.dto.SaveFieldCollectionRequestDto
 import co.com.coexito.bupas.data.remote.dto.TerceroProvenienteDto
 import co.com.coexito.bupas.data.remote.mapper.parseOrdenStatus
 import co.com.coexito.bupas.data.remote.mapper.toBackendDetailDto
-import co.com.coexito.bupas.domain.model.EstadoEnvioActa
-import co.com.coexito.bupas.domain.model.EstadoGeneracionActa
-import co.com.coexito.bupas.domain.model.OrdenStatus
+import co.com.coexito.bupas.domain.shared.EstadoEnvioActa
+import co.com.coexito.bupas.domain.shared.EstadoGeneracionActa
+import co.com.coexito.bupas.domain.shared.OrdenStatus
 import java.io.IOException
 import kotlinx.coroutines.delay
 

@@ -1,4 +1,5 @@
 import java.util.Properties
+import java.net.URI
 
 plugins {
     alias(libs.plugins.android.application)
@@ -18,24 +19,75 @@ val localProps = Properties().apply {
 
 fun resolveConfigProperty(name: String, defaultValue: String): String {
     val cliOverride = gradle.startParameter.projectProperties[name]?.trim()?.takeIf { it.isNotEmpty() }
-    val localOverride = localProps.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }
     val gradleProp = providers.gradleProperty(name).orNull?.trim()?.takeIf { it.isNotEmpty() }
-    return cliOverride ?: localOverride ?: gradleProp ?: defaultValue
+    val environmentOverride = providers.environmentVariable(name).orNull?.trim()?.takeIf { it.isNotEmpty() }
+    val localOverride = localProps.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }
+    return cliOverride ?: gradleProp ?: environmentOverride ?: localOverride ?: defaultValue
 }
 
+fun resolveHttpsApiUrl(name: String): String {
+    val value = resolveConfigProperty(name, "")
+    require(value.isNotBlank()) {
+        "$name must be provided through Gradle, an environment variable, or local.properties."
+    }
+    val uri = URI(value)
+    require(
+        uri.scheme.equals("https", ignoreCase = true) &&
+            !uri.host.isNullOrBlank() &&
+            uri.rawUserInfo == null &&
+            uri.rawQuery == null &&
+            uri.rawFragment == null
+    ) {
+        "$name must be an HTTPS base URL without credentials, query parameters, or fragments."
+    }
+    return if (value.endsWith("/")) value else "$value/"
+}
+
+fun resolveCurrentBranch(): String {
+    val ciBranch = listOf(
+        "GITHUB_HEAD_REF",
+        "GITHUB_REF_NAME",
+        "CI_COMMIT_REF_NAME",
+        "BUILD_SOURCEBRANCHNAME",
+        "GIT_BRANCH"
+    ).firstNotNullOfOrNull { name ->
+        providers.environmentVariable(name).orNull?.trim()?.takeIf { it.isNotEmpty() }
+    }
+    val branch = ciBranch ?: providers.exec {
+        commandLine("git", "rev-parse", "--abbrev-ref", "HEAD")
+        isIgnoreExitValue = true
+    }.standardOutput.asText.get().trim()
+
+    return branch
+        .removePrefix("refs/heads/")
+        .removePrefix("refs/remotes/origin/")
+        .removePrefix("origin/")
+}
+
+fun resolveEnvironment(branch: String): String = when (branch) {
+    "dev" -> "DEV"
+    "test" -> "TEST"
+    "main" -> "PROD"
+    else -> {
+        logger.warn("Branch '$branch' has no environment mapping; building with DEV.")
+        "DEV"
+    }
+}
+
+fun buildConfigString(value: String): String =
+    "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+
+val currentBranch = resolveCurrentBranch()
+val appEnvironment = resolveEnvironment(currentBranch)
+val apiUrl = resolveHttpsApiUrl("BUPAS_API_URL")
+val rsaPublicKey = resolveConfigProperty("BUPAS_RSA_PUBLIC_KEY", "")
+require(rsaPublicKey.isNotBlank()) {
+    "BUPAS_RSA_PUBLIC_KEY must be provided through Gradle, an environment variable, or local.properties."
+}
 val vMajor = resolveConfigProperty("BUPAS_VERSION_MAJOR", "1")
 val vMinor = resolveConfigProperty("BUPAS_VERSION_MINOR", "0")
 val builderTag = resolveConfigProperty("BUPAS_BUILDER_TAG", "local")
 val useFakeData = resolveConfigProperty("BUPAS_USE_FAKE_DATA", "false")
-val apiUrlDev = resolveConfigProperty("BUPAS_API_URL_DEV", "http://localhost:8021/api/")
-val apiUrlQa = resolveConfigProperty(
-    "BUPAS_API_URL_QA",
-    "https://apisintegraciontestoci.coexito.com.co/coe-bupas/api/"
-)
-val apiUrlProd = resolveConfigProperty(
-    "BUPAS_API_URL_PROD",
-    "https://apisintegracionoci.coexito.com.co/coe-bupas/api/"
-)
 val gitCommitBuilder = providers.exec {
     commandLine("git", "rev-list", "--count", "HEAD")
     isIgnoreExitValue = true
@@ -57,7 +109,29 @@ android {
 
         buildConfigField("String", "BUILDER_TAG", "\"$builderTag\"")
         buildConfigField("int", "VERSION_BUILDER", "$gitCommitBuilder")
-        buildConfigField("Boolean", "USE_FAKE_DATA", useFakeData)
+        buildConfigField("Boolean", "USE_FAKE_DATA", if (appEnvironment == "PROD") "false" else useFakeData)
+        buildConfigField("String", "ENVIRONMENT", buildConfigString(appEnvironment))
+        buildConfigField("String", "API_BASE_URL", buildConfigString(apiUrl))
+        buildConfigField("String", "RSA_PUBLIC_KEY", buildConfigString(rsaPublicKey))
+        applicationIdSuffix = when (appEnvironment) {
+            "DEV" -> ".dev"
+            "TEST" -> ".test"
+            else -> null
+        }
+        versionNameSuffix = when (appEnvironment) {
+            "DEV" -> "-dev"
+            "TEST" -> "-test"
+            else -> ""
+        }
+        resValue(
+            "string",
+            "app_name",
+            when (appEnvironment) {
+                "DEV" -> "BUPAS Dev"
+                "TEST" -> "BUPAS Test"
+                else -> "BUPAS"
+            }
+        )
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resourceConfigurations += listOf("es")
@@ -66,37 +140,9 @@ android {
         }
     }
 
-    flavorDimensions += "environment"
-    productFlavors {
-        create("dev") {
-            isDefault = true
-            dimension = "environment"
-            applicationIdSuffix = ".dev"
-            versionNameSuffix = "-dev"
-            resValue("string", "app_name", "BUPAS Dev")
-            buildConfigField("String", "ENVIRONMENT", "\"DEV\"")
-            buildConfigField("String", "API_BASE_URL", "\"$apiUrlDev\"")
-        }
-        create("qa") {
-            dimension = "environment"
-            applicationIdSuffix = ".qa"
-            versionNameSuffix = "-test"
-            resValue("string", "app_name", "BUPAS Test")
-            buildConfigField("String", "ENVIRONMENT", "\"TEST\"")
-            buildConfigField("String", "API_BASE_URL", "\"$apiUrlQa\"")
-        }
-        create("prod") {
-            dimension = "environment"
-            resValue("string", "app_name", "BUPAS")
-            buildConfigField("String", "ENVIRONMENT", "\"PROD\"")
-            buildConfigField("String", "API_BASE_URL", "\"$apiUrlProd\"")
-            buildConfigField("Boolean", "USE_FAKE_DATA", "false")
-        }
-    }
-
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -164,11 +210,13 @@ dependencies {
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
+    implementation(libs.sqlcipher.android)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
